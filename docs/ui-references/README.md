@@ -1,0 +1,3 @@
+# Krunch UI references
+
+Use these images as design inspiration with KRUNCH_SYSTEM_SPEC.md. The specification takes precedence for functionality, calculations, permissions, and exact palette. All names, contact details, dates, prices, amounts and photos are illustrative. Some image-generated totals, graphs, and sample fields are inconsistent; never copy them as live data or business logic. Inventory ingredients such as oil must go through Purchases, not ordinary expenses. Implement profit composition with non-overlapping segments or a waterfall chart. Keep sidebar, spacing, typography and color tokens consistent across all pages. Extend this visual language to dialogs, mobile screens, other tabs and error states.

@@ -1,0 +1,3 @@
+-- Intentionally no automatic demo data or public signup owner assignment.
+-- Database test fixtures live in supabase/tests and roll back after each test.
+-- Provision an Auth user through the admin interface, then use admin/bootstrap-owner.sql.
