@@ -1,8 +1,8 @@
 # Krunch implementation progress
 
-Updated: 2026-12-19 (Asia/Manila). Authority: `AGENTS.md` and `KRUNCH_SYSTEM_SPEC.md`.
+Updated: 2026-12-20 (Asia/Manila). Authority: `AGENTS.md` and `KRUNCH_SYSTEM_SPEC.md`.
 
-**Status: M0 complete and verified locally. M1–M5 remain pending. Not ready for business use or deployment.**
+**Status: M0-M5 implemented and verified locally. Deployment configuration and operator runbooks are included. Actual hosted deployment/CI, production SMTP/backups, measured business onboarding and physical printer calibration remain pending external prerequisites.**
 
 ## Goal and execution
 
@@ -19,15 +19,15 @@ Use domain features and the feature internals in AGENTS.md. Implement critical t
 - [x] Establish initial state: only the React/Vite JS starter, installed node_modules, npm lockfile; no existing backend, tests, environment files or Git repository.
 - [x] Check tools: Node/npm, Docker and Supabase CLI 2.90.0 present; PostgreSQL psql not found.
 - [x] Check current Supabase security documentation and changelog before backend design.
-- [ ] Initialize Git only if requested; current workspace has no `.git`, so commits/diff checks are unavailable.
+- [x] Final workspace recheck: Git exists, with origin https://github.com/zen0529/Krunch-POS-Inventory.git and baseline commit af6587d. Existing history is preserved. The owner subsequently authorized feature-grouped local commits; no push is authorized or claimed.
 
 Implementation calls: React/Vite/npm now use strict TypeScript, pinned approved packages, shadcn/Tailwind controls, spec tokens, Lucide, Sonner and locally served Inter. M0 exposes only working Workspace/Team access routes. Use text branding until actual artwork is supplied. Auth accounts are provisioned through documented Auth administration; the owner configures cashier memberships through the real UI/RPC. Membership is authoritative on every backend request, never editable JWT metadata. Only local test data was used.
 
 ## Environment and external prerequisites
 
 1. npm registry access is restored. Sandbox user-cache access initially failed EPERM; the approved elevated check/install succeeded. `npm ci` now passes, all direct versions are pinned, and npm audit reports zero vulnerabilities.
-2. Docker Desktop was started through approved elevation; engine 28.5.1 is running. Another project's 54322 conflict was resolved by moving only Krunch to 55320–55329 (edge inspector 8183). The unrelated project was not stopped or modified. Local Supabase 2.90.0 is running, migrations replayed, database security tests pass.
-3. Git initialization/remote, hosted CI, staging/production deployment, production email and backups remain external/unverified. No arbitrary connected project was selected or modified. These do not block local M1 development.
+2. Docker Desktop previously ran engine 28.5.1. Another project's 54322 conflict was resolved by moving only Krunch to 55320–55329 (edge inspector 8183). The unrelated project was not stopped or modified. The owner restarted Krunch on 2026-12-20; Auth health, fixture setup and real DB/API/browser verification now pass. The earlier managed Docker pipe denial is resolved for ongoing development.
+3. Git/origin are present on final recheck; initial no-Git notes below are historical. Hosted CI for these implementation changes, staging/production deployment, production SMTP and production backups remain unverified. No connected production project was selected or modified.
 
 ## Scope map and contracts
 
@@ -62,117 +62,171 @@ Local stack and approved dependencies are available. The checks below refer to a
 
 Depends on M0 authorization/migrations/client/cache/UI. Deliver backend then UI/tests for each vertical slice.
 
-- [ ] Tables: inventory_items, item_unit_conversions, suppliers, inventory_balances, inventory_movements, purchases, purchase_items, supplier_payments, stock_counts/items, operation_requests. Add scoped FKs, indexes and statuses.
-- [ ] Item create/edit/archive, SKU uniqueness, raw/prepared/packaging, g/mL/pcs, reorder thresholds and measured item-specific units; forbid base-unit changes after posting, incompatible conversion and fractional indivisible pieces.
-- [ ] Supplier contact/notes/archive, purchase access and actual outstanding balances.
-- [ ] Shared transactional ledger receipt/issue logic, numeric(20,6) quantities, high-precision values/WAC, deterministic zero residual handling, last known estimate cost and immutable cost/conversion snapshots.
-- [ ] Owner opening stock with known valuation or explicit zero/estimated acknowledgment, adjustments with reason and inbound valuation, waste/spoilage recorded once as loss.
-- [ ] Count capture with balance version, atomic posting, stale count rejection and confirmation.
-- [ ] Purchase multi-line drafts and finalize, receipt-date metadata without backdating stock, supplier references, WAC, partial/unpaid/full initial payment and later Cash/GCash/Other payments.
-- [ ] Purchase returns consume current WAC, record original supplier refund/credit separately and report signed valuation variance. Safe receipt reversal only without subsequent conflicting movements/payments.
-- [ ] Search/filter/sort/paginate inventory, low/out badges, detail/recipe usage, movement/purchase/payment histories and safe CSV movement export. Archive item only at zero stock with no active recipe use.
-- [ ] Test units, WAC, zero residue, overpayment, duplicate requests, payload conflicts, cross-store references, unauthorized direct writes, stale counts, append-only history and movement/balance reconciliation.
-- [ ] Exit gate: actual receipt/payment/adjust/count/waste/return UI workflows and ledger quantity/value reconciliation pass.
+### Current execution plan (2026-12-19 continuation)
+
+The existing specification supplies the design and authorizes inline implementation. Work in place because this directory has no Git repository. No dependencies added.
+
+- [x] Inventory slice: database assertions for owner-only item/conversion commands, opening/adjustment/waste, idempotency, exact WAC, count staleness and ledger reconciliation in `supabase/tests/inventory_ledger.test.sql`; migrations applied locally and types generated.
+- [x] Reachable inventory UI: `src/features/inventory/{supabase,tanstack,hooks,components,page}`, schemas and unit tests; `/inventory` and owner navigation in `src/app/App.tsx`; real backend E2E in `tests/e2e/inventory.spec.ts`.
+- [x] Suppliers/purchasing slice: supplier editor/archive, purchase drafts/posting/payments/returns/reversals, scoped transaction commands, supplier balances, filtered lists and paginated histories. Types, Query effects, owner routes and real API/browser tests are present.
+- [x] Verify M1 using lint, typecheck, unit, DB, E2E and build; inspect responsive UI. Then proceed to M2 without declaring M1 complete on static checks alone.
+
+Review focus: reject non-finite/excess-precision quantities, preserve request payload on ambiguous network failures, serialize counts with issues, prevent cashier costing reads, prevent archive/base-unit edits racing with stock commands. Unit/conversion snapshots must survive later configuration edits.
+
+Current environment: direct Docker/process commands intermittently report Access is denied/EPERM; the repository npm commands and Supabase CLI have run successfully. Vitest now uses its supported threads pool and `npm test` works. No approval escalation or remote project was used.
+
+Historical M1 evidence (2026-12-19; fresh 2026-12-20 verification is recorded under M2): all **13 migrations replayed successfully** against the guarded disposable local test stack; generated types refreshed. Fresh replay database suite: **102 assertions passed**. Last real API suite passed, including partial/later payment, WAC, return variance, supplier refund, duplicate receipt, concurrent issue, stale count, nested count projections, supplier search, exact decimal exports and role isolation. Last complete browser run: **10 passed**, including desktop/mobile inventory, filtered CSV download, count, actual supplier/purchase/payment/return/refund, receipt reversal and concurrent final-stock issues; screenshots visually inspected. After the final readable-error change: **24 unit tests**, strict typecheck, lint, formatting and production build passed. Security/performance advisors and SQL lint found no issues. npm audit: **0 vulnerabilities**, manifest/lockfile direct versions match, no new dependencies. Production build retains a ~612 kB application-chunk advisory; route splitting remains M5 work.
+
+Review fixes: preserve purchase base-unit snapshots and reject mismatched posting; use null-safe revision comparisons to stop null-version bypass. Regression assertions failed before fixes, then passed. Existing password recovery E2E now restores its fixture password so subsequent tests can log in. New schema metadata backfill temporarily suspends only the posted-line protection trigger inside the migration transaction; original financial quantities/values are unchanged and protection is restored.
+
+Historical blocker after fresh replay (resolved 2026-12-20): Auth health returned HTTP 502, with no `supabase_auth_admin` DB connections. The documented `npm run local:stop` preserved this project's Docker volume, but `supabase start` is denied access to the Docker named pipe in the managed session. **The Krunch local stack is currently stopped.** The owner has been asked to run `supabase start` in the repository from a normal terminal. No production service or unrelated Docker project was changed. Fresh fixture restoration/API/browser rerun remain incomplete; older browser/API passes above are not a claim that the stopped stack works now.
+
+Continuation recheck (2026-12-19): Auth health still cannot connect; `npm run test:db` exits 1 because port 55322 actively refuses connections; `supabase start` again exits 1 with Access is denied on `dockerDesktopLinuxEngine`. No assertions ran. This is the same external prerequisite, not a test failure in the new assertions. Restore the backend before advancing beyond the M1 gate.
+
+Historical M1 gate notes (subsequently satisfied on 2026-12-20): restore local backend, run guarded fixture setup, execute the newly added own-store/foreign-supplier/item and multi-line rollback assertions, then run all gates against the fresh replay and review any failures. The new assertions check draft restoration, stock quantity/value, movements, payment, audit and idempotency-claim rollback; they are written but unrun while the backend is stopped. Formatting passed after this test-only addition. Count base-unit regressions and zero-residue fractional-cost cases previously passed. Full exports include more than one displayed page and use exact decimal strings. Item recipe usage and active-recipe archive restrictions connect in M2 when recipes exist. Keep the full-system goal active.
+
+- [x] Tables: inventory_items, item_unit_conversions, suppliers, inventory_balances, inventory_movements, purchases, purchase_items, supplier_payments, stock_counts/items, operation_requests; scoped FKs, indexes and statuses.
+- [x] Item create/edit/archive, SKU uniqueness, raw/prepared/packaging, g/mL/pcs, reorder thresholds and measured units; base-unit locking, compatible conversion and indivisible pieces.
+- [x] Supplier contact/notes/archive editor, purchase access and actual outstanding/credit balances.
+- [x] Shared transactional ledger receipt/issue, numeric(20,6) quantities, high-precision values/WAC, zero residual handling, last known cost and immutable snapshots.
+- [x] Owner opening stock with explicit valuation/zero acknowledgement, adjustments with reason/inbound valuation, waste recorded once as loss.
+- [x] Count capture with balance/base-unit snapshots, atomic posting, stale rejection and confirmation.
+- [x] Purchase drafts/posting, receipt-date metadata without stock backdating, supplier references, WAC and partial/unpaid/full/later recorded payments.
+- [x] Purchase returns at current WAC with original supplier credit/refund and signed variance; safe unpaid receipt reversal.
+- [x] Search/filter/sort/paginate inventory, low/out badges, detail, movement/purchase/payment histories and safe filtered CSV export; archive only at zero stock.
+- [x] M2 integration: show recipe usage and reject archive of ingredients referenced by active recipes.
+- [x] Test units, WAC, zero residue, overpayment, duplicate requests, payload conflicts, cross-store references, unauthorized direct writes, stale counts, append-only history and movement/balance reconciliation.
+- [x] Exit gate: actual receipt/payment/adjust/count/waste/return UI workflows and ledger quantity/value reconciliation pass (fresh 2026-12-20 run).
 
 ## M2 — Menu, recipes and production
 
 Depends on M1 ledger and catalog access. No authoritative seeded prices/portion sizes.
 
-- [ ] Tables: categories, products, product_variants, recipes, recipe_items, production_batches/inputs. Constraints for exactly one target and one active recipe per target; preserve historical rows.
-- [ ] Category/product/variant CRUD/archive, descriptions/flavor/portion/SKU/price/active status and validated product images via intended Storage access.
-- [ ] Recipe draft/version editor for sale and production targets with yield and normalized inputs/conversion snapshots, no ambiguous duplicates, prepared stock consumption and packaging/add-ons.
-- [ ] Activation creates immutable versions; reject self-reference/cycles/inactive inputs. Prevent archive of used ingredients. Require valid recipe for POS availability.
-- [ ] Live estimated ingredient/serving cost, unknown cost/conversion warnings, selling price, margin and target-margin price; availability min floor(required stock ratio).
-- [ ] Production planned yield, actual input quantities, measured output, cost preview, insufficient-input rejection, atomic input WAC issues/output WAC receipt, immutable snapshots/history.
-- [ ] Failed batch records input wastage with no output. Controlled corrections preserve audit. Configure/document one measured oil costing mode and avoid duplicate consumption/expenses.
-- [ ] Test production fixture in spec §12.2, fractional output WAC, failed batch, cycle/version protection, immutable historical costing, actual-yield edge cases and shared input aggregation.
-- [ ] Exit gate: actual sauce production and costed active meal recipe work from UI with stock/value assertions.
+2026-12-20 resume: owner restarted local Supabase; Auth health HTTP 200. Guarded fixture setup succeeded. Fresh verification: **116 database assertions, real M1 API checks, 24 unit tests and 10 Chromium E2E passed**. Lint, TypeScript (through build), formatting and production build passed. This resolves the stopped-stack blocker recorded above; M1 exit gate is closed. Build still reports the documented bundle-size advisory. Recipe-usage/archive integration is explicitly owned by M2.
+
+Execution order: catalog schema/RLS/RPC assertions and menu CRUD with validated image storage; recipe draft/version/activation and live costing with cycle/archive rules; transactional normal/failed production and immutable input/output history; UI, integration/concurrency/browser verification of the sauce fixture. Reach callers, generated DB types, feature services/keys/hooks/pages, routes, tests and operations documentation for each slice. Preserve all existing ledgers and test fixtures; no reset is needed.
+
+- [x] Tables: categories, products, product_variants, recipes, recipe_items, production_batches/inputs. Constraints for exactly one target and one active recipe per target; preserve historical rows.
+- [x] Category/product/variant CRUD/archive, descriptions/flavor/portion/SKU/price/active status and validated product images via intended Storage access.
+- [x] Recipe draft/version editor for sale and production targets with yield and normalized inputs/conversion snapshots, no ambiguous duplicates, prepared stock consumption and packaging/add-ons.
+- [x] Activation creates immutable versions; reject self-reference/cycles/inactive inputs. Prevent archive of used ingredients. The POS consumer of active recipes follows in M3.
+- [x] Live estimated ingredient/serving cost, unknown cost/conversion warnings, selling price, margin and target-margin price; availability min floor(required stock ratio).
+- [x] Production planned yield, actual input quantities, measured output, cost preview, insufficient-input rejection, atomic input WAC issues/output WAC receipt, immutable snapshots/history.
+- [x] Failed batch records input wastage with no output. Controlled corrections preserve audit. Document measured normal oil consumption in recipes and discard as wastage; avoid duplicate consumption/expenses.
+- [x] Test production portion of spec §12.2, fractional output WAC, failed batch, cycle/version protection, immutable historical costing, actual-yield edge cases and shared input aggregation. Actual sale and subsequent wastage portion is an M3 integration gate.
+- [x] Exit gate: actual sauce production and costed active meal recipe work from UI with stock/value assertions.
+
+M2 current evidence: five new additive migrations applied (catalog, recipes/production, lock order, scoped conflict/retirement, audit snapshots/item usage). Generated public types refreshed. **167 database assertions pass** including the sauce conservation fixture, failed-batch wastage, insufficient-input rollback, cycle rejection, immutable version history, recipe retirement/archive, exact menu prices and audit snapshot. Catalog browser workflow (real public image upload, category/product/variant persistence and archive/mobile layout) passed in an **11-test Chromium suite** before the production UI was added. Two component regressions failed with refreshed revision 2, then passed with the original revision captured. No new dependencies. A source review found and confirmed fixes for cross-store upsert conflict predicates, editor stale-version overwrites and missing independent recipe retirement; true concurrent cross-store UUID-collision runtime coverage remains pending. Active recipes protect inventory archive/base-unit/type edits. Item-usage links and the full recipes/production UI are now implemented; final typecheck/browser run is in progress, so those checklist items remain open until verified.
 
 ## M3 — POS, shifts and orders
 
 Depends on M2 sale recipes and M1 ledger. Implement shift backend before checkout.
 
-- [ ] Tables: register_shifts/movements, orders/items/consumptions, payments, refunds and authorized-return references. Document numbers, snapshot fields, scoped FKs and constrained transitions.
-- [ ] Shift open with starting cash, one open per cashier; own shift projection, owner history, manual owner-approved pay-in/out with reason.
-- [ ] Shift close and checkout serialize on same lock; immutable expected/count/difference and mandatory discrepancy note. GCash never changes drawer cash.
-- [ ] POS searchable/category cards, neutral images when absent, stock estimate, touch quantity controls, local cart, notes/order type and cancel with no posting effect.
-- [ ] Checkout quote contains prices/recipe versions; backend rejects stale quotes and validates all quantities/discount permissions/current status/shift/stock/payment/reference inputs.
-- [ ] Cash tender >= total, deterministic change; GCash manual received confirmation and optional reference; one payment method; owner discretionary discount only.
-- [ ] Atomic checkout recalculates exact totals and aggregated ingredient requirements, issues WAC stock and writes order/payment/consumption/register/audit in a single transaction; rollback any error.
-- [ ] Persist request key for pending checkout; disable repeats, preserve cart on failure, reconcile lost response with same key/payload. Clear only after committed result; show receipt/order number/new order.
-- [ ] Orders search/date/payment/cashier/status filters and pagination, own cashier scope, immutable detail, owner-only cost fields and 80mm/standard operational receipt printing.
-- [ ] Owner full/partial actual refund in original payment method, reason and cumulative cap, idempotency and posting-date impact. Prepared food defaults to no stock/COGS reversal. Cash refund requires open drawer shift.
-- [ ] Explicit safe unopened return capped at original consumption less returns, original issue cost and audited actor; never automatic refund restock.
-- [ ] Test Cash/GCash fixture, shared ingredient oversell, last-serving concurrency, checkout/shift-close races, price/version conflicts, payment failures, lost response, injected rollback, excess/replayed refund and returns.
-- [ ] Exit gate: real Cash/GCash sale, receipt, refund and shift close reconcile; oversell and duplicate requests reject safely.
+M2 final checks: **167 database assertions, 32 unit tests and 12 real-backend Chromium tests pass**. M1 and M2 API suites pass; M2 verifies concurrent final-input batch exclusion, simultaneous identical-key replay, exact nested projections, recipe usage and cashier cost/Storage restrictions. Latest build/typecheck and lint passed; SQL lint/security advisors report no issues. Production, costing and mobile screenshots inspected. Review fixes additionally keep recipe header/lines in one server snapshot and keep uncertain production retries reachable after retirement (targeted regression failed first, then passed). Stock mutations now invalidate purchase reversal eligibility too (regression failed first, then passed). Build retains ~660 kB app-chunk advisory for M5 splitting. No dependency added. Full-system and hosted deployment gates remain incomplete.
+
+M3 execution plan: (1) shifts, own-cashier/owner projections, audited pay-ins/outs and immutable closing reconciliation; (2) sale catalog/quote and transactional checkout with shift → recipe → sorted item locks, immutable order/payment/consumption snapshots and persisted retry keys; (3) reachable register/POS/orders/receipt UI; (4) owner refunds and explicit original-cost unopened returns; (5) spec cash/GCash/refund fixtures, concurrency/rollback/cache tests and all quality gates. Minimal policy: staff open/close their own drawer; owner can review all drawers and authorize discretionary movements. GCash is recorded only and never enters drawer cash.
+
+M3 earlier checkpoint (superseded by verification below): register schema/RLS/commands and reachable register UI are implemented. **13 real-backend Chromium tests pass**, including actual cashier opening ₱500, separate owner session authorizing ₱100 pay-in / ₱50 payout, mandatory note for closing ₱545 against expected ₱550, persistent -₱5 discrepancy and mobile overflow check. Register TypeScript and lint passed; security advisor reported no issues. Checkout schema plus safe POS catalog projection and `post_checkout` are now applied: **212 database assertions pass** across seven test files. The database Cash/GCash fixture verifies exact ₱102 historical COGS / ₱388 remaining stock, tender/change, no GCash drawer effect, replay, cashier cost/order isolation, discretionary-discount denial, stale quote and closed-shift rejection. Checkout has no UI yet; further rollback/concurrency tests, refunds/returns, receipt and cache/persisted retry handling remain required. Independent source review of the two M3 migrations is running.
+
+- [x] Tables: register_shifts/movements, orders/items/consumptions, payments, refunds and authorized-return references. Document numbers, snapshot fields, scoped FKs and constrained transitions.
+- [x] Shift open with starting cash, one open per cashier; own shift projection, owner history, manual owner-approved pay-in/out with reason.
+- [x] Shift close and checkout serialize on same lock; immutable expected/count/difference and mandatory discrepancy note. GCash never changes drawer cash.
+- [x] POS searchable/category cards, neutral images when absent, stock estimate, touch quantity controls, local cart, notes/order type and cancel with no posting effect.
+- [x] Checkout quote contains prices/recipe versions; backend rejects stale quotes and validates all quantities/discount permissions/current status/shift/stock/payment/reference inputs.
+- [x] Cash tender >= total, deterministic change; GCash manual received confirmation and optional reference; one payment method; owner discretionary discount only.
+- [x] Atomic checkout recalculates exact totals and aggregated ingredient requirements, issues WAC stock and writes order/payment/consumption/register/audit in a single transaction; rollback any error.
+- [x] Persist request key for pending checkout; disable repeats, preserve cart on failure, reconcile lost response with same key/payload. Clear only after committed result; show receipt/order number/new order.
+- [x] Orders search/date/payment/cashier/status filters and pagination, own cashier scope, immutable detail, owner-only cost fields and 80mm/standard operational receipt printing.
+- [x] Owner full/partial actual refund in original payment method, reason and cumulative cap, idempotency and posting-date impact. Prepared food defaults to no stock/COGS reversal. Cash refund requires open drawer shift.
+- [x] Explicit safe unopened return capped at original consumption less returns, original issue cost and audited actor; never automatic refund restock.
+- [x] Test Cash/GCash fixture, shared ingredient oversell, last-serving concurrency, checkout/shift-close races, price/version conflicts, payment failures, lost response, injected rollback, excess/replayed refund and returns.
+- [x] Exit gate: real Cash/GCash sale, receipt, refund and shift close reconcile; oversell and duplicate requests reject safely.
 
 ## M4 — Expenses, dashboards and reports
 
+M3 exit verification (2026-12-20): **253 database assertions, 38 unit/component tests, 14 real-backend Chromium tests pass**. M1/M2/M3 API scripts pass. M3 API concurrency verifies final-serving exclusion, simultaneous identical keys, checkout/close serialization, concurrent refund/return caps, safe nested financial projections and cashier cost isolation. Browser tests commit and deliberately drop checkout/refund/return responses, reload and replay the same saved requests with one effect; checkout additionally survives a rejected authorization retry. Browser PDF verifies one 80 mm operational receipt page; actual hardware remains unverified. Unpaid-cart cancellation creates no order. Desktop/mobile receipt/POS and owner correction screenshots inspected. Lint, strict TypeScript via production build, Prettier, SQL lint and security advisor pass. Build app chunk ~710 kB remains an M5 splitting task. No dependencies added.
+
+Review fixes: recovery keys survive authorization/key conflicts and component remounts; financial command payloads are validated before persistence; return value uses cumulative proportional allocation. Tiny-value real-ledger regression failed three assertions before the fix and now reconciles the full original issue value. Owner multi-line discretionary discount allocates exactly three centavos; GCash never affects drawer cash. Full mandatory purchase/expense/refund numerical report fixture remains M4 work. New migrations are append-only; no reset or remote/production action performed.
+
+M4 execution plan: (1) owner expense categories, immutable postings/reversals and private receipts, optional actual drawer movements; (2) exact owner-only sales/COGS/expense/purchase/cash-flow aggregations with Manila windows and posting-date refunds/returns; (3) reachable responsive expense/report/dashboard UI using real Query data, Recharts and TanStack Table; (4) filter-consistent escaped CSV; (5) mandatory financial and batch fixtures, date/reversal/isolation tests, independent review and all milestone checks. Defaults are configurable labels, never seeded business amounts. Purchases, COGS, losses, operating expense and capital outflows remain separate.
+
+M4 checkpoint (2026-12-20): expenses/categories, immutable reversals and private receipt Storage are implemented, with reachable list/post/detail/reversal UI. Browser expense tests verify an actual private upload/download, denied cashier signed-URL creation, outside/drawer cash and saved-key replay after lost post/reversal responses. Shared recovery/image validation moved into `src/lib/` for actual cross-domain reuse; shared open-drawer queries now belong to Register. Menu growth exposed an unreachable Sign out control; desktop sidebar now scrolls and the full **15-test browser suite passes**. Current **38 unit tests and 299 database assertions pass**. Typecheck/lint passed after expense UI; formatting/build and expanded report checks remain to run.
+
+Report backend applied through 20261220115505: owner-only `report_data`, economic-event aggregation, exact profit derivation, Sales/Products/Inventory/Purchasing/Expenses/Profit/Cash-flow rows and one-snapshot export mode. The mandatory purchase/sale/outside-expense/refund/closing fixture proves net sales250, COGS102, operating expense20, net operating profit128, purchase spending490, inventory388, aggregate business cash flow-260 and a separately disclosed drawer shortage5. Product category snapshots now preserve the original category after later edits; legacy disposable orders honestly say Uncaptured rather than inventing history. Product-union column regression failed before correction, then all report kinds passed. SQL lint passes. Independent M4 review is requested; report/dashboard UI, CSV integration, later-date/refund/batch/reversal cases and final milestone gates are still pending.
+
+M4 second checkpoint (2026-12-20): owner report/dashboard routes now use typed `report_data` through scoped TanStack Query, real Recharts, TanStack Table, date presets/custom dates, variant/flavor/category views, current low/out-stock actions and full filtered CSV. Purchasing now has ingredient received-cost totals (distinct from actual supplier payments). Sales UI and CSV include recorded Cash/GCash payment totals. Migrations through **20261220122400** are applied. Review caught non-monotone proportional penny allocation; monetary refunds now consume original line totals in stable item-ID order, capped per line, and the report help discloses this rule. Three-line 4c/2c/4c and later-date regression cases pass.
+
+Latest verified: **338 DB assertions across 10 files**, including full mandatory batch production → sale → wastage fixture, Manila midnight, split-date refunds, later expense reversal, negative/zero margin, owner-only helpers and pagination/full export. **41 unit tests**, lint/typecheck, production build, SQL lint and security advisor pass. `npm run test:api:m4` verifies concurrent identical expense replay, concurrent independent reversal exclusion, invalid receipt rejection, all report kinds and cashier denial. Full browser run reached report UI/CSV/mobile/empty checks but the final cashier navigation raced asynchronous sign-in; test now waits for the cashier workspace. A rerun is active. One auth case in that run saw a Vite module-load failure while formatting/build were running; isolate the final browser gate from source rewrites/build and diagnose if it recurs. No complete M4 exit claimed yet. Build app chunk is ~1.17 MB after adding Recharts; M5 route splitting remains pending.
+Environment interruption: Docker Desktop’s Linux engine stopped between continuations. Restarted it without resetting data, restored the guarded local fixture, then reran all 15 browser tests successfully. Do not count the interrupted backend-unavailable run as an application verification failure or as a pass. Future CLI status checks must filter output; unfiltered status can print local development keys.
+
 Depends on M1–M3 immutable posting records. Financial dates use inclusive local start/exclusive next day Asia/Manila.
 
-- [ ] Expense table/categories: description, operating/capital, exact amount, actual method/date, notes, private validated receipt upload. No inventory purchase or duplicate waste expense.
-- [ ] Owner expense posting and reasoned audited void/reversal; optional actual drawer payout exactly once and reversal drawer effects.
-- [ ] Owner-only database aggregations: gross sales/discounts/refunds/net sales, order count/AOV/units, historical COGS/gross profit, operating/wastage loss/net operating profit, capital separately, purchase receipt value versus actual payments/outstanding, purchase-return variance and method cash flows.
-- [ ] Refunds/expenses follow posting/effective timestamps without rewriting original sales date; shift discrepancies are reported, not expensed twice.
-- [ ] Dashboard Today/Yesterday/7 days/This month/Custom, real daily/hourly Recharts series, top product/flavor units/revenue, payment breakdown, low-stock actions and clear zero/error/loading states.
-- [ ] Reports Sales/Products/Inventory/Purchasing/Expenses/Profit/Cash flow with date/filter/pagination and real historical snapshots.
-- [ ] Filter-consistent CSV for every report with quoting/newline/delimiter handling, formula escaping, currency/unit headers and Manila date values.
-- [ ] Test mandatory financial fixture §12.1 and batch fixture §12.2, Manila midnight and later-date refunds, voids, no purchase/COGS/wastage double counting, zero/negative sales margin and CSV injection.
-- [ ] Exit gate: UI report totals and exports reconcile exactly with fixtures and date windows.
+- [x] Expense table/categories: description, operating/capital, exact amount, actual method/date, notes, private validated receipt upload. No inventory purchase or duplicate waste expense.
+- [x] Owner expense posting and reasoned audited void/reversal; optional actual drawer payout exactly once and reversal drawer effects.
+- [x] Owner-only database aggregations: gross sales/discounts/refunds/net sales, order count/AOV/units, historical COGS/gross profit, operating/wastage loss/net operating profit, capital separately, purchase receipt value versus actual payments/outstanding, purchase-return variance and method cash flows.
+- [x] Refunds/expenses follow posting/effective timestamps without rewriting original sales date; shift discrepancies are reported, not expensed twice.
+- [x] Dashboard Today/Yesterday/7 days/This month/Custom, real daily/hourly Recharts series, top product/flavor units/revenue, payment breakdown, low-stock actions and clear zero/error/loading states.
+- [x] Reports Sales/Products/Inventory/Purchasing/Expenses/Profit/Cash flow with date/filter/pagination and real historical snapshots.
+- [x] Filter-consistent CSV for every report with quoting/newline/delimiter handling, formula escaping, currency/unit headers and Manila date values.
+- [x] Test mandatory financial fixture §12.1 and batch fixture §12.2, Manila midnight and later-date refunds, voids, no purchase/COGS/wastage double counting, zero/negative sales margin and CSV injection.
+- [x] Exit gate: UI report totals and exports reconcile exactly with fixtures and date windows.
+
+M4 exit verification (2026-12-20): **17 real-backend browser tests passed** in a clean run, including all seven CSV reports plus ingredient-cost export, exact live net-sales display, payment breakdown, mobile/empty/owner-only states, failed-report retry and module-download reload recovery. Trace analysis identified the earlier startup interruption as Chromium `ERR_NETWORK_CHANGED`, not incorrect configuration; boot failures now show the appropriate recoverable error. Follow-up read-only review verified the three accounting/export corrections; its requested retry controls are implemented and browser-verified. Final lint and production build/typecheck passed. **42 unit tests pass**, including numeric-looking SKU/name preservation and readable exact-small-cost display. Current browser screenshots are in ignored logs. No new direct dependency was added. M4 is complete locally; M5 settings, security/UX and operations remain required.
 
 ## M5 — Security, UX and deployment readiness
 
 Depends on all previous gates.
 
-- [ ] Complete business settings/contact/logo, receipt header/footer, thresholds, default methods/categories and user administration with actual server permissions.
-- [ ] Review every public table/view/function/Storage bucket: RLS, least privilege, explicit membership, safe cost projections, private definer helpers, fixed search_path, revoked default EXECUTE, no direct authoritative writes.
-- [ ] Validate IDs/enums/numbers/text/attachments at server boundaries, normalized meaningful error codes, no leaked credentials or sensitive logs, audit actor/reason/entity for every sensitive change.
-- [ ] Confirm all cache effects, stale/refetch/error/loading/empty states, identity/store/permission isolation, bounded safe read retry, no blind financial-write retry or optimistic finality.
-- [ ] Verify desktop/tablet/mobile keyboard and touch, focus/labels/dialogs, AA contrast, no dead controls/overflow, useful empty onboarding, no offline/payment/tax/food-safety claims.
-- [ ] Run all unit, DB integration/concurrency and real-backend Playwright tests; repair every discovered important issue.
-- [ ] Run lint, strict TS, formatting, build, dependency/lockfile review, migration replay, DB advisors and security review; CI passes from fresh install.
-- [ ] Document setup, Auth redirects/reset/email, first owner/cashier, real measured data entry, migrations/types, troubleshooting and Vercel SPA/HTTPS config.
-- [ ] Document actual Supabase plan backup capability, owner backup procedure and non-production restore rehearsal. Mark backup/deployment pending until verified.
+- [x] Complete business settings/contact/logo, receipt header/footer, thresholds, default methods/categories and user administration with actual server permissions.
+- [x] Review every public table/view/function/Storage bucket: RLS, least privilege, explicit membership, safe cost projections, private definer helpers, fixed search_path, revoked default EXECUTE, no direct authoritative writes.
+- [x] Validate IDs/enums/numbers/text/attachments at server boundaries, normalized meaningful error codes, no leaked credentials or sensitive logs, audit actor/reason/entity for every sensitive change.
+- [x] Confirm all cache effects, stale/refetch/error/loading/empty states, identity/store/permission isolation, bounded safe read retry, no blind financial-write retry or optimistic finality.
+- [x] Verify desktop/tablet/mobile keyboard and touch, focus/labels/dialogs, AA theme contrast, no critical overflow, useful empty onboarding and honest operational/payment limitations. Theme contrast tests and actual browser workflows pass; no accessibility certification is claimed.
+- [x] Run all unit, DB integration/concurrency and real-backend Playwright tests; repair every discovered important issue.
+- [x] Run lint, strict TS, formatting, build, dependency/lockfile review, migration replay, DB advisors and security review from a clean npm install. All local CI commands pass.
+- [ ] Hosted CI run remains unverified for the locally committed implementation. An origin is configured; publishing/CI execution has not occurred.
+- [x] Document setup, Auth redirects/reset/email, first owner/cashier, real measured data entry, migrations/types, troubleshooting and Vercel SPA/HTTPS config.
+- [x] Document Supabase plan selection, protected database/Storage backup procedure and non-production restore rehearsal. Local synthetic restore passed; actual production plan/retention/PITR and Storage-file recovery remain unverified until an authorized project is provided.
 - [ ] Deploy only to explicitly authorized staging/production; no demo seed in production. Verify URL/HTTPS/routes/Auth and authorized smoke transactions if credentials/authorization arrive.
-- [ ] Audit all §14 Definition of Done checkboxes individually; no required module or gate may be silently waived.
+- [x] Audit every Definition of Done item against current local evidence; preserve explicit external prerequisites.
 
-## Mandatory acceptance tracker (all pending)
+## Mandatory acceptance tracker (local evidence)
 
 Financial fixture §12.1: paid receipts ₱490; chicken 2000g/value ₱440/WAC ₱0.22; packaging 50/value ₱50; meal ₱100/COGS ₱34. Cash two-meal sale: change ₱50, COGS ₱68, expected drawer ₱700. GCash third meal: cumulative COGS ₱102, drawer ₱700. Outside-drawer expense ₱20. Cash refund ₱50/no restock: net sales ₱250, gross profit ₱148, net operating profit ₱128, drawer ₱650. Close ₱645: difference -₱5. Remaining inventory ₱388. Replay keys: no duplicate effects; changed payload rejects.
 
 Batch fixture §12.2: receive A1000g/₱100 and B500g/₱100; issue A500g/B250g to sauce600g/₱100; sell sauce60g → sauce540g/₱90, COGS₱10 with unchanged raw stocks; waste sauce60g → loss₱10 without duplicate COGS/expense.
 
-- [ ] T01 owner/cashier/unauthenticated routes and direct API projections (M0/M5).
-- [ ] T02 cross-store entity IDs (all command milestones).
-- [ ] T03 kg and configured pack conversion snapshots (M1).
-- [ ] T04 unpaid/partial purchase plus later payment (M1).
-- [ ] T05 stale stock count after sale (M1/M3).
-- [ ] T06 shared-ingredient cart oversell (M3).
-- [ ] T07 concurrent last-serving checkouts (M3).
-- [ ] T08 failure after partial checkout work rolls everything back (M3).
-- [ ] T09 lost response then identical key (M3).
-- [ ] T10 changed price/recipe quote conflict (M2/M3).
-- [ ] T11 insufficient cash/invalid GCash confirmation (M3).
-- [ ] T12 cancelled unpaid cart has no ledger/financial effect (M3).
-- [ ] T13 refund excess/replay (M3).
-- [ ] T14 no-restock prepared refund preserves COGS (M3).
-- [ ] T15 capped unopened return/original issue cost (M3).
-- [ ] T16 unchanged historical snapshots after price/recipe/cost changes (M2–M4).
-- [ ] T17 fractional-cost zero-stock value reconciliation (M1/M2).
-- [ ] T18 concurrent close/checkout serialization (M3).
-- [ ] T19 Manila midnight/later refund buckets (M4).
-- [ ] T20 expense correction and drawer/non-drawer effects (M4).
-- [ ] T21 discount authorization/revenue and correct change (M3).
-- [ ] T22 deactivated membership immediately rejected (M0/M5).
-- [ ] T23 cashier direct costing reads denied (M0–M5).
-- [ ] T24 archive used entities/cyclic recipes rejected (M1/M2).
-- [ ] T25 safe CSV delimiters/newlines/formulas (M4).
-- [ ] T26 insufficient batch/zero normal yield/valid failed batch (M2).
-- [ ] T27 current WAC return valuation versus supplier credit variance (M1/M4).
-- [ ] T28 reload/second-device persistence (M3/M5).
-- [ ] T29 responsive keyboard/touch, empty/error states (all UI/M5).
-- [ ] T30 refund/purchase/count/expense/user audit trail (all command milestones).
-- [ ] T31 ledger quantity/value sum equals balances (M1–M5).
+- [x] T01 owner/cashier/unauthenticated routes and direct API projections (M0/M5).
+- [x] T02 cross-store entity IDs (all command milestones).
+- [x] T03 kg and configured pack conversion snapshots (M1).
+- [x] T04 unpaid/partial purchase plus later payment (M1).
+- [x] T05 stale stock count after sale (M1/M3).
+- [x] T06 shared-ingredient cart oversell (M3).
+- [x] T07 concurrent last-serving checkouts (M3).
+- [x] T08 failure after partial checkout work rolls everything back (M3).
+- [x] T09 lost response then identical key (M3).
+- [x] T10 changed price/recipe quote conflict (M2/M3).
+- [x] T11 insufficient cash/invalid GCash confirmation (M3).
+- [x] T12 cancelled unpaid cart has no ledger/financial effect (M3).
+- [x] T13 refund excess/replay (M3).
+- [x] T14 no-restock prepared refund preserves COGS (M3).
+- [x] T15 capped unopened return/original issue cost (M3).
+- [x] T16 unchanged historical snapshots after price/recipe/cost changes (M2–M4).
+- [x] T17 fractional-cost zero-stock value reconciliation (M1/M2).
+- [x] T18 concurrent close/checkout serialization (M3).
+- [x] T19 Manila midnight/later refund buckets (M4).
+- [x] T20 expense correction and drawer/non-drawer effects (M4).
+- [x] T21 discount authorization/revenue and correct change (M3).
+- [x] T22 deactivated membership immediately rejected (M0/M5).
+- [x] T23 cashier direct costing reads denied (M0–M5).
+- [x] T24 archive used entities/cyclic recipes rejected (M1/M2).
+- [x] T25 safe CSV delimiters/newlines/formulas (M4).
+- [x] T26 insufficient batch/zero normal yield/valid failed batch (M2).
+- [x] T27 current WAC return valuation versus supplier credit variance (M1/M4).
+- [x] T28 reload/second-device persistence (M3/M5).
+- [x] T29 responsive keyboard/touch, empty/error states (all UI/M5).
+- [x] T30 refund/purchase/count/expense/user audit trail (all command milestones).
+- [x] T31 ledger quantity/value sum equals balances (M1–M5).
 
 ## Historical verification (2026-12-18; superseded by the current results below)
 
@@ -192,7 +246,7 @@ Batch fixture §12.2: receive A1000g/₱100 and B500g/₱100; issue A500g/B250g 
 - Security self-review tightened the audit actor relationship to a store-scoped membership FK, removed inherited/public write grants, and blocked audit UPDATE/DELETE/TRUNCATE. This is source inspection, not security-test evidence.
 - No application behavior, migrated schema, owner bootstrap or milestone exit gate has been verified. No remote database, deployed site, backup or payment operation was touched.
 
-## Current verification (2026-12-19)
+## M0 verification (2026-12-19, historical)
 
 - npm 10.9.2 / Node 22.17.1; approved elevated registry check resolved TypeScript 7.1.2. Installed TypeScript 6.0.3 was npm's compatible stable selection; actual installed versions are pinned in package.json/lockfile.
 - Docker Desktop started with approval; `docker info --format '{{.ServerVersion}}'` returned **28.5.1**. Krunch alone uses 5532x ports to avoid another existing local project.
@@ -209,33 +263,84 @@ Batch fixture §12.2: receive A1000g/₱100 and B500g/₱100; issue A500g/B250g 
 - Final production build, lint, strict typecheck and formatting check **passed** after clean installation and migration replay. Build retains a bundle-size advisory (~503 kB application chunk); defer splitting until later features establish useful route boundaries. Desktop/mobile sign-in and desktop workspace were visually inspected against the supplied sign-in/settings references. The rendered screenshot recapture test passed. `npm run db:types` passed and local fixture credentials/access were restored after password recovery testing.
 - CI workflow includes install, local DB, lint/typecheck/format/unit/DB/build/E2E, but hosted execution is **not verified** without a Git repository/remote. No commit, deployment, production email, backup or payment operation is claimed.
 
-## Exact next steps
+## M5 final local verification (2026-12-20)
 
-1. M0 is locally functional. Use README commands to start the app and restore local fixtures before E2E; default owner is `owner-m0@example.invalid` / `Krunch-local-test-only-123!` on the disposable local stack only.
-2. Resume **M1** from the checklist: inventory item/unit/supplier schema and owner CRUD, then exact ledger/balance receipts/opening/adjust/count/waste, purchasing/payments/returns and actual UI/tests. Reinspect the corresponding UI references before each screen. Do not seed authoritative business prices or portions.
-3. Continue M2–M5 in dependency order. M0 does not satisfy the whole-system Definition of Done. Add costing-safe projections, transactional idempotency/concurrency tests and cache invalidation per milestone.
-4. Git/remote initialization, hosted CI, deployment targets, real business setup, production email and backup/restore remain external or later work. Do not modify arbitrary connected projects. Current setup details are in README.md and docs/OPERATIONS.md.
+- [x] Business profile/contact/address/logo, receipt header/footer, default Cash/GCash and revision-safe edits; owner RPC/RLS and immutable receipt profile snapshots.
+- [x] Expense-category administration/default classification/archive with historical snapshots, category ordering and mobile settings routes.
+- [x] Route lazy loading, recoverable module errors, all production JS chunks below Vite's warning threshold in the initial M5 build.
+- [x] Isolated replay: all 35 migrations, 367 pgTAP assertions, four cross-store UUID races and synthetic backup/restore with ledger reconciliation passed. Existing local store preserved. Storage object-byte restore and production backup setup are not covered.
+- [x] Review identified reload recovery gaps in earlier stock/purchase/production/register forms. Ten command-family remount tests failed first, then passed after using validated store/user-scoped saved requests. Recovery remains reachable when the entity changes state; authorization/key conflicts retain the original request.
+- [x] Expense category default classification now applies until explicitly overridden. Supplier payments use the configured default method while pristine.
+- [x] Finish all local quality gates after fixes: 59 unit tests, 367 DB assertions, all four API integration suites, 18 real-backend Chromium tests, lint, strict typecheck, production build, formatting, SQL lint/security advisor, clean install and zero dependency-audit vulnerabilities. Browser suite includes reload reconciliation for stock/count, supplier payment, production and drawer movement.
+- [x] Refresh architecture/operator/release documentation and acceptance evidence; inspect settings screenshots and final receipt. Desktop/tablet settings and mobile captured-profile receipts were visually inspected. Explicit keyboard tab order and tablet/mobile overflow checks pass.
+- [x] Complete local Definition of Done sign-off. Independent M5 review found durable-recovery and classification-default defects; fixes are covered by current unit/database/API tests and browser regressions. A follow-up reviewer could not run because its usage limit was reached; do not claim that follow-up review passed.
 
-## Definition of Done sign-off (all still pending)
+## Exact next steps for hosted rollout
+
+1. Preserve the healthy local backend and fixture. Run `npm run dev` to open the verified local app; use `npm run local:setup` only to restore guarded disposable credentials. Do not reset or use fixture transactions for the real business.
+2. Publish the feature-grouped local commits to the existing GitHub origin when authorized, then verify hosted CI. Obtain the explicitly authorized Supabase staging/production project and Vercel target. Follow docs/OPERATIONS.md, apply reviewed migrations (head 20261220124500), configure HTTPS/Auth callbacks and actual SMTP, then verify hosted owner/cashier and transaction workflows.
+3. Record the selected production backup plan/retention/PITR, protect database and Storage object-byte exports separately and rehearse their restoration in the authorized non-production target. The local synthetic restore has passed; actual production backups and Storage-file restoration have not been configured or verified.
+4. Complete real measured supplier/item/opening valuation/menu/recipe onboarding with the owner, and verify the actual receipt printer/paper/scaling. No payment gateway, official tax-invoice compliance, production URL or hardware certification is claimed.
+
+## Definition of Done sign-off (verified local release scope)
 
 ## 14. Definition of Done — do not declare completion prematurely
 
-The system is considered fully functional within the defined release scope when:
+Each item below is supported by the current local evidence map and commands. Actual hosted deployment, SMTP, backup settings/Storage-byte recovery and physical hardware remain explicitly unverified; checked items do not assert those external operations occurred:
 
-- [ ] An owner can securely sign in, create/configure a cashier, and configure actual store data.
-- [ ] Every in-scope module has real persistent backend functionality, reachable UI and appropriate permissions.
-- [ ] An owner can register purchases and payments, inspect stock, adjust/count stock, record waste, prepare batches, activate recipes and estimate accurate menu costs.
-- [ ] A cashier can open a shift, complete orders with Cash/recorded GCash, receive a reliable order number and print an operational receipt.
-- [ ] Inventory deductions, costs and payment/financial records are transactional, concurrency-safe and idempotent.
-- [ ] Posted history persists, remains auditable and cannot be silently rewritten.
-- [ ] Refund and cancellation workflows reconcile financial and stock effects correctly.
-- [ ] Reports and the dashboard use real data, show clear financial categories and pass the numerical acceptance fixtures.
-- [ ] Low-stock alerts are visible, and product availability reflects current required ingredients.
-- [ ] Responsive layouts follow the owner mockup's visual direction and palette; controls are functional, accessible and readable.
-- [ ] RLS/security tests verify real protections including cross-store and cashier access.
-- [ ] All required migrations, local setup, test seed, env template, operations docs and CI are included.
-- [ ] Lint, typecheck, unit tests, database integration, Playwright E2E and production build pass, or any unrun/failing item is explicitly reported as an incomplete gate.
-- [ ] No mock-only transactions, dummy charts, dead buttons, TODO placeholders for required behavior, leaked credentials or hardcoded business totals remain.
-- [ ] Dependency audit confirms the approved stack, consistent shadcn/ui + Tailwind, Lucide icons, Recharts charts and TanStack Query caching; any exceptions have explicit owner approval.
-- [ ] Feature boundaries and co-location follow AGENTS.md; test cache invalidation after related mutations, stale data protection at checkout and cache isolation on logout/role change.
-- [ ] Any actual deployment, backup, printer or payment integration claim is backed by verification; external prerequisites not available during implementation are explicitly disclosed.
+- [x] An owner can securely sign in, create/configure a cashier, and configure actual store data.
+- [x] Every in-scope module has real persistent backend functionality, reachable UI and appropriate permissions.
+- [x] An owner can register purchases and payments, inspect stock, adjust/count stock, record waste, prepare batches, activate recipes and estimate accurate menu costs.
+- [x] A cashier can open a shift, complete orders with Cash/recorded GCash, receive a reliable order number and print an operational receipt.
+- [x] Inventory deductions, costs and payment/financial records are transactional, concurrency-safe and idempotent.
+- [x] Posted history persists, remains auditable and cannot be silently rewritten.
+- [x] Refund and cancellation workflows reconcile financial and stock effects correctly.
+- [x] Reports and the dashboard use real data, show clear financial categories and pass the numerical acceptance fixtures.
+- [x] Low-stock alerts are visible, and product availability reflects current required ingredients.
+- [x] Responsive layouts follow the owner mockup's visual direction and palette; controls are functional, accessible and readable.
+- [x] RLS/security tests verify real protections including cross-store and cashier access.
+- [x] All required migrations, local setup, test seed, env template, operations docs and CI are included.
+- [x] Lint, typecheck, unit tests, database integration, Playwright E2E and production build pass, or any unrun/failing item is explicitly reported as an incomplete gate.
+- [x] No mock-only transactions, dummy charts, dead buttons, TODO placeholders for required behavior, leaked credentials or hardcoded business totals remain.
+- [x] Dependency audit confirms the approved stack, consistent shadcn/ui + Tailwind, Lucide icons, Recharts charts and TanStack Query caching; any exceptions have explicit owner approval.
+- [x] Feature boundaries and co-location follow AGENTS.md; test cache invalidation after related mutations, stale data protection at checkout and cache isolation on logout/role change.
+- [x] Any actual deployment, backup, printer or payment integration claim is backed by verification; external prerequisites not available during implementation are explicitly disclosed.
+
+## Current acceptance evidence map
+
+- T01/T02/T22/T23: identity_security, business_settings and security_catalog pgTAP; real auth/team/role browser tests; M1-M4 API denial tests; four cross-store concurrent UUID collisions in isolated replay.
+- T03/T04/T17/T27/T31: inventory_ledger and purchases pgTAP, batch/financial fixtures and M1 API checks; current WAC, original supplier credit, exact zero residual and ledger/balance reconciliation.
+- T05-T18/T21: checkout pgTAP, M3 concurrent API checks and POS/register browser workflows. The explicit count-before-paid-sale case rejects STALE_COUNT, and the next assertion confirms the actual post-sale quantity.
+- T16/T19/T20/T25: captured price/category/receipt/COGS tests, financial_reports date/refund/reversal fixtures, private-receipt expense browser tests, exact CSV unit/real-download tests and full filtered reports.
+- T24/T26: production pgTAP, M2 concurrent API checks and browser measured/failed-batch workflows, active-usage archive protection and recursive cycle rejection.
+- T28/T30: independent authenticated API/browser contexts, reloads of posted records/reports and saved-key recovery, append-only audit actor/entity/reason assertions across command suites. No offline or cross-device cart recovery is claimed.
+- T29: responsive real-backend browser workflows plus visual review of stored screenshots; new explicit tablet/keyboard checks and theme AA text/control contrast unit test. Physical printer calibration remains external.
+
+Current full-install and build evidence: `npm ci` installed 368 packages/audited 375 with zero vulnerabilities; native CSS file was initially held by the verified Krunch Vite process, which was stopped before retry. Approved manifest/lockfile retained; no direct dependency added. Vitest is limited to two concurrent workers to avoid excessive Windows environment startup. Latest build's largest JS chunks are approximately 435 kB and 433 kB, with no Vite chunk warning. No production deployment, hosted CI result, SMTP setup or Storage-file backup restoration is asserted.
+
+Final local gate results (after clean installation and all fixes):
+
+| Gate                                                            | Actual result                                                                                                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`                                                        | Passed; 368 installed / 375 audited, 0 vulnerabilities                                                                                                               |
+| `npm run lint`, `npm run typecheck`                             | Passed                                                                                                                                                               |
+| `npm test`                                                      | 59 tests / 25 files passed                                                                                                                                           |
+| `npm run test:db`                                               | 367 assertions / 12 files passed                                                                                                                                     |
+| `npm run test:api`, `test:api:m2`, `test:api:m3`, `test:api:m4` | All passed against real local Auth/PostgREST/Postgres                                                                                                                |
+| `npm run test:db:replay`                                        | 35 migrations, 367 assertions, four concurrent cross-store UUID races and synthetic database backup/restore passed; current store preserved                          |
+| `npm run test:e2e`                                              | 18 Chromium tests passed in one final full run (3.1 minutes)                                                                                                         |
+| `npm run build`                                                 | Passed, strict TS included; all JS chunks below 500 kB                                                                                                               |
+| `npm run format:check`                                          | Passed, including final documentation                                                                                                                                |
+| Supabase SQL lint / security advisor                            | Passed; no issues                                                                                                                                                    |
+| Read-only EXPLAIN ANALYZE                                       | Local POS catalog 8.035 ms; monthly sales report 33.612 ms; order page 1.151 ms. Synthetic local volume, not production load evidence                                |
+| Dependency / source review                                      | Pinned manifest matches lockfile; approved stack; no production JS/JSX, client service-role references, mock transactions, required TODO stubs or dummy totals found |
+
+Final review corrections: durable original-payload recovery for ten earlier transaction families; recovery visible after post/close/archive; original drawer selected after replay; expense defaults preserve explicit overrides; stronger interactive borders for theme contrast; catalog regression uses explicit search after reload so accumulated archived fixtures cannot push its result off-page. An initial unit timeout was resolved by bounding worker concurrency. Browser startup network failure is recoverable and specifically tested; successful final suite was run without rewriting application source or building concurrently. No final error is being counted as a passed test.
+
+Final Git correction: `.git` and origin are present (baseline af6587d); earlier no-Git records describe the original inspection and are superseded. `git diff --check` passed on tracked changes. This original checkpoint preceded the owner's commit request; the feature-grouped commit record below supersedes its uncommitted status. No push, branch integration or hosted CI for this implementation is claimed.
+
+## Feature-grouped local commit handoff
+
+The owner authorized committing all implementation changes grouped by feature. The commit series keeps related source, migrations and tests together: shared foundations; inventory; suppliers/purchasing; menu/recipes/production; register; POS/orders/refunds; expenses; reports/dashboard; business settings/team access; application integration; CI/deployment verification; documentation. Cross-domain migrations remain intact rather than rewriting applied history. Shared generated types are committed with foundations and cross-feature recovery coverage with CI verification.
+
+Sensitive local env/fixture metadata, Docker data, node_modules, logs, screenshots, build output and test artifacts remain ignored. Existing commits/remote are preserved; no push is performed. Final commit history and clean working-tree verification are reported in the handoff, without embedding a self-referential documentation commit hash here.
