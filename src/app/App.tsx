@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
   BrowserRouter,
@@ -8,8 +8,21 @@ import {
   Route,
   Routes,
   useOutletContext,
+  useLocation,
 } from 'react-router';
-import { Home, LogOut, Menu, Settings, X } from 'lucide-react';
+import {
+  Home,
+  LogOut,
+  Menu,
+  Settings,
+  Package,
+  ShoppingCart,
+  UtensilsCrossed,
+  BookOpen,
+  Layers,
+  Banknote,
+  X,
+} from 'lucide-react';
 import { Toaster } from 'sonner';
 import {
   AccessGuard,
@@ -20,9 +33,99 @@ import {
   useSignOut,
   type StoreAccess,
 } from '@/features/auth';
-import { TeamPage } from '@/features/settings';
 import { Button } from '@/components/ui/button';
 import { createQueryClient } from '@/lib/query-client';
+import { RouteBoundary } from './RouteBoundary';
+
+const TeamPage = lazy(() =>
+  import('@/features/settings').then((module) => ({
+    default: module.TeamPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import('@/features/settings').then((module) => ({
+    default: module.SettingsPage,
+  })),
+);
+const InventoryPage = lazy(() =>
+  import('@/features/inventory').then((module) => ({
+    default: module.InventoryPage,
+  })),
+);
+const ItemPage = lazy(() =>
+  import('@/features/inventory').then((module) => ({
+    default: module.ItemPage,
+  })),
+);
+const PurchasesPage = lazy(() =>
+  import('@/features/purchases').then((module) => ({
+    default: module.PurchasesPage,
+  })),
+);
+const PurchasePage = lazy(() =>
+  import('@/features/purchases').then((module) => ({
+    default: module.PurchasePage,
+  })),
+);
+const SuppliersPage = lazy(() =>
+  import('@/features/suppliers').then((module) => ({
+    default: module.SuppliersPage,
+  })),
+);
+const MenuPage = lazy(() =>
+  import('@/features/catalog').then((module) => ({ default: module.MenuPage })),
+);
+const RecipesPage = lazy(() =>
+  import('@/features/recipes').then((module) => ({
+    default: module.RecipesPage,
+  })),
+);
+const ProductionPage = lazy(() =>
+  import('@/features/production').then((module) => ({
+    default: module.ProductionPage,
+  })),
+);
+const RegisterPage = lazy(() =>
+  import('@/features/register').then((module) => ({
+    default: module.RegisterPage,
+  })),
+);
+const PosPage = lazy(() =>
+  import('@/features/pos').then((module) => ({ default: module.PosPage })),
+);
+const OrdersPage = lazy(() =>
+  import('@/features/orders').then((module) => ({
+    default: module.OrdersPage,
+  })),
+);
+const OrderPage = lazy(() =>
+  import('@/features/orders').then((module) => ({ default: module.OrderPage })),
+);
+const ExpensesPage = lazy(() =>
+  import('@/features/expenses').then((module) => ({
+    default: module.ExpensesPage,
+  })),
+);
+const ExpensePage = lazy(() =>
+  import('@/features/expenses').then((module) => ({
+    default: module.ExpensePage,
+  })),
+);
+const ExpenseCategoriesPage = lazy(() =>
+  import('@/features/expenses').then((module) => ({
+    default: module.ExpenseCategoriesPage,
+  })),
+);
+const ReportsPage = lazy(() =>
+  import('@/features/reports').then((module) => ({
+    default: module.ReportsPage,
+  })),
+);
+const OverviewPage = lazy(() =>
+  import('@/features/dashboard').then((module) => ({
+    default: module.OverviewPage,
+  })),
+);
 
 export function App() {
   const [client] = useState(createQueryClient);
@@ -43,7 +146,32 @@ export function App() {
             <Route element={<AccessGuard />}>
               <Route element={<AppShell />}>
                 <Route index element={<WorkspacePage />} />
-                <Route path="/settings" element={<TeamPage />} />
+                <Route path="/overview" element={<OverviewPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/team" element={<TeamPage />} />
+                <Route
+                  path="/settings/expense-categories"
+                  element={<ExpenseCategoriesPage />}
+                />
+                <Route path="/inventory" element={<InventoryPage />} />
+                <Route path="/inventory/:itemId" element={<ItemPage />} />
+                <Route path="/purchases" element={<PurchasesPage />} />
+                <Route
+                  path="/purchases/:purchaseId"
+                  element={<PurchasePage />}
+                />
+                <Route path="/suppliers" element={<SuppliersPage />} />
+                <Route path="/menu" element={<MenuPage />} />
+                <Route path="/recipes" element={<RecipesPage />} />
+                <Route path="/recipes/:recipeId" element={<RecipesPage />} />
+                <Route path="/production" element={<ProductionPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/pos" element={<PosPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/orders/:orderId" element={<OrderPage />} />
+                <Route path="/expenses" element={<ExpensesPage />} />
+                <Route path="/expenses/:expenseId" element={<ExpensePage />} />
                 <Route
                   path="*"
                   element={
@@ -66,6 +194,7 @@ export function App() {
 function AppShell() {
   const access = useOutletContext<StoreAccess>();
   const logout = useSignOut();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-svh md:grid md:grid-cols-[230px_1fr]">
@@ -83,36 +212,93 @@ function AppShell() {
       </header>
       <aside
         id="store-navigation"
-        className={`${open ? 'flex' : 'hidden'} flex-col border-r border-border bg-surface p-5 md:sticky md:top-0 md:flex md:h-svh`}
+        className={`${open ? 'flex' : 'hidden'} flex-col border-r border-border bg-surface p-5 md:sticky md:top-0 md:flex md:h-svh md:overflow-y-auto`}
       >
         <p className="mb-1 text-2xl font-extrabold tracking-tight text-primary-solid">
           KRUNCH
         </p>
         <p className="mb-8 text-sm text-muted-foreground">POS & Inventory</p>
         <nav aria-label="Store navigation" className="space-y-2">
-          <NavLink
-            end
-            to="/"
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              `flex min-h-11 items-center gap-3 rounded-md px-3 ${isActive ? 'bg-primary-soft font-semibold text-primary-solid' : ''}`
-            }
-          >
-            <Home size={18} />
-            Workspace
-          </NavLink>
-          {access.role === 'owner' && (
-            <NavLink
-              to="/settings"
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `flex min-h-11 items-center gap-3 rounded-md px-3 ${isActive ? 'bg-primary-soft font-semibold text-primary-solid' : ''}`
-              }
-            >
-              <Settings size={18} />
-              Team access
-            </NavLink>
-          )}
+          {[
+            { label: 'Overview', to: '/overview', Icon: Home, ownerOnly: true },
+            { label: 'POS', to: '/pos', Icon: ShoppingCart, ownerOnly: false },
+            {
+              label: 'Orders',
+              to: '/orders',
+              Icon: BookOpen,
+              ownerOnly: false,
+            },
+            {
+              label: 'Inventory',
+              to: '/inventory',
+              Icon: Package,
+              ownerOnly: true,
+            },
+            {
+              label: 'Purchases',
+              to: '/purchases',
+              Icon: ShoppingCart,
+              ownerOnly: true,
+            },
+            {
+              label: 'Menu',
+              to: '/menu',
+              Icon: UtensilsCrossed,
+              ownerOnly: true,
+            },
+            {
+              label: 'Recipes',
+              to: '/recipes',
+              Icon: BookOpen,
+              ownerOnly: true,
+            },
+            {
+              label: 'Production',
+              to: '/production',
+              Icon: Layers,
+              ownerOnly: true,
+            },
+            {
+              label: 'Expenses',
+              to: '/expenses',
+              Icon: Banknote,
+              ownerOnly: true,
+            },
+            {
+              label: 'Register',
+              to: '/register',
+              Icon: Banknote,
+              ownerOnly: false,
+            },
+            {
+              label: 'Reports',
+              to: '/reports',
+              Icon: BookOpen,
+              ownerOnly: true,
+            },
+            {
+              label: 'Settings',
+              to: '/settings',
+              Icon: Settings,
+              ownerOnly: true,
+            },
+            { label: 'Workspace', to: '/', Icon: Home, ownerOnly: false },
+          ]
+            .filter((item) => !item.ownerOnly || access.role === 'owner')
+            .map(({ label, to, Icon }) => (
+              <NavLink
+                key={to}
+                end={to === '/'}
+                to={to}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-3 rounded-md px-3 ${isActive ? 'bg-primary-soft font-semibold text-primary-solid' : ''}`
+                }
+              >
+                <Icon size={18} />
+                {label}
+              </NavLink>
+            ))}
         </nav>
         <div className="mt-auto space-y-3 pt-8">
           <p className="text-sm capitalize">
@@ -135,7 +321,17 @@ function AppShell() {
         </div>
       </aside>
       <div className="min-w-0">
-        <Outlet context={access} />
+        <RouteBoundary key={location.pathname}>
+          <Suspense
+            fallback={
+              <p role="status" className="p-6">
+                Loading page…
+              </p>
+            }
+          >
+            <Outlet context={access} />
+          </Suspense>
+        </RouteBoundary>
       </div>
     </div>
   );
@@ -150,23 +346,24 @@ function WorkspacePage() {
         <p className="mt-2 text-muted-foreground">Signed in as {access.role}</p>
       </header>
       <section className="max-w-2xl space-y-4 rounded-lg border border-border bg-surface p-6">
-        <h2 className="text-lg font-semibold">Store foundation</h2>
+        <h2 className="text-lg font-semibold">Daily operations</h2>
         <p>
-          Your store account is connected. Inventory, sales and financial
-          workflows are still in development.
+          Open your register before accepting payments. Review completed orders
+          and reconcile physical cash at the end of your shift.
         </p>
         {access.role === 'owner' ? (
           <>
-            <p>
-              Provision a confirmed cashier account in Supabase Auth, then
-              configure its store access.
-            </p>
             <Button asChild>
-              <Link to="/settings">Manage team access</Link>
+              <Link to="/overview">Open overview</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/settings/team">Manage team access</Link>
             </Button>
           </>
         ) : (
-          <p>The owner will let you know when the register is ready to use.</p>
+          <Button asChild>
+            <Link to="/pos">Open POS</Link>
+          </Button>
         )}
       </section>
     </main>
