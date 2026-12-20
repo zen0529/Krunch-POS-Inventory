@@ -39,7 +39,7 @@ async function login(page: Page, role: keyof typeof fixture.users) {
 test('owner login, restoration, team access and logout; cashier cannot reach owner page', async ({
   page,
 }) => {
-  await page.goto('/settings');
+  await page.goto('/settings/team');
   await expect(page).toHaveURL(/sign-in/);
   await login(page, 'owner');
   await expect(
@@ -50,6 +50,10 @@ test('owner login, restoration, team access and logout; cashier cannot reach own
     fullPage: true,
   });
   await page.reload();
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Settings', exact: true })
+    .click();
   await page.getByRole('link', { name: 'Team access', exact: true }).click();
   await expect(
     page.getByText('M0 Test Cashier', { exact: true }),
@@ -61,7 +65,7 @@ test('owner login, restoration, team access and logout; cashier cannot reach own
   await expect(
     page.getByRole('link', { name: 'Team access', exact: true }),
   ).toHaveCount(0);
-  await page.goto('/settings');
+  await page.goto('/settings/team');
   await expect(
     page.getByRole('heading', { name: 'Owner access required' }),
   ).toBeVisible();
@@ -86,7 +90,7 @@ test('owner access change persists, is audited and rejects a cashier with an exi
   await login(cashierPage, 'cashier');
   await expect(cashierPage.getByText('Signed in as cashier')).toBeVisible();
   await login(page, 'owner');
-  await page.goto('/settings');
+  await page.goto('/settings/team');
   await page
     .getByRole('button', { name: 'Deactivate M0 Test Cashier' })
     .click();
@@ -254,5 +258,9 @@ test('reset request reaches local email and reset callback updates the password'
       })
     ).error,
   ).toBeNull();
+  const restored = await recovered.auth.updateUser({
+    password: fixture.password,
+  });
+  expect(restored.error).toBeNull();
   await recovered.auth.signOut();
 });
