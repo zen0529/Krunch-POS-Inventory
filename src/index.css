@@ -13,6 +13,7 @@
   --foreground: #171717;
   --muted-foreground: #5b626d;
   --border: #e2e4e8;
+  --input-border: #858b94;
   --success: #15803d;
   --success-soft: #dcfce7;
   --warning: #92400e;
@@ -33,6 +34,7 @@
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input-border: var(--input-border);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -60,4 +62,26 @@ a {
 }
 label {
   font-weight: 600;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #operational-receipt,
+  #operational-receipt * {
+    visibility: visible;
+  }
+  #operational-receipt {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 76mm;
+    max-width: 100%;
+    border: 0;
+    padding: 2mm;
+    font-size: 10pt;
+  }
+  @page {
+    margin: 5mm;
+  }
 }
