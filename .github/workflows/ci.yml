@@ -15,7 +15,12 @@ jobs:
           version: 2.90.0
       - run: supabase start
       - run: npm run test:db
+      - run: npm run test:db:replay
       - run: npm run local:setup
+      - run: npm run test:api
+      - run: npm run test:api:m2
+      - run: npm run test:api:m3
+      - run: npm run test:api:m4
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
