@@ -97,7 +97,7 @@ test('owner access change persists, is audited and rejects a cashier with an exi
   await page
     .getByLabel('Reason', { exact: true })
     .fill('M0 E2E deactivation check');
-  await page.getByRole('button', { name: 'Save cashier access' }).click();
+  await page.getByRole('button', { name: 'Save staff access' }).click();
   await expect(
     page.getByRole('button', { name: 'Reactivate M0 Test Cashier' }),
   ).toBeVisible();
@@ -110,7 +110,7 @@ test('owner access change persists, is audited and rejects a cashier with an exi
   await page
     .getByLabel('Reason', { exact: true })
     .fill('M0 E2E restore fixture');
-  await page.getByRole('button', { name: 'Save cashier access' }).click();
+  await page.getByRole('button', { name: 'Save staff access' }).click();
   await expect(
     page.getByRole('button', { name: 'Deactivate M0 Test Cashier' }),
   ).toBeVisible();

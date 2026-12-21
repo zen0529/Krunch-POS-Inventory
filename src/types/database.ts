@@ -479,6 +479,39 @@ export type Database = {
           },
         ];
       };
+      kitchen_tickets: {
+        Row: {
+          created_at: string;
+          order_id: string;
+          store_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          order_id: string;
+          store_id: string;
+        };
+        Update: {
+          created_at?: string;
+          order_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'kitchen_tickets_store_id_order_id_fkey';
+            columns: ['store_id', 'order_id'];
+            isOneToOne: false;
+            referencedRelation: 'order_financials';
+            referencedColumns: ['store_id', 'id'];
+          },
+          {
+            foreignKeyName: 'kitchen_tickets_store_id_order_id_fkey';
+            columns: ['store_id', 'order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['store_id', 'id'];
+          },
+        ];
+      };
       operation_requests: {
         Row: {
           actor: string;
@@ -2357,6 +2390,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      configure_kitchen: {
+        Args: {
+          p_active: boolean;
+          p_display_name: string;
+          p_reason: string;
+          p_store_id: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       export_inventory_movements: {
         Args: {
           p_from?: string;
@@ -2411,6 +2454,15 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      kitchen_orders: {
+        Args: {
+          p_date: string;
+          p_page?: number;
+          p_page_size?: number;
+          p_store_id: string;
+        };
+        Returns: Json;
       };
       open_shift: {
         Args: { p_key: string; p_opening: string; p_store_id: string };

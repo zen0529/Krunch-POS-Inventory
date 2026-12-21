@@ -98,6 +98,11 @@ const OrdersPage = lazy(() =>
     default: module.OrdersPage,
   })),
 );
+const KitchenPage = lazy(() =>
+  import('@/features/orders').then((module) => ({
+    default: module.KitchenPage,
+  })),
+);
 const OrderPage = lazy(() =>
   import('@/features/orders').then((module) => ({ default: module.OrderPage })),
 );
@@ -169,6 +174,7 @@ export function App() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/pos" element={<PosPage />} />
                 <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/kitchen" element={<KitchenPage />} />
                 <Route path="/orders/:orderId" element={<OrderPage />} />
                 <Route path="/expenses" element={<ExpensesPage />} />
                 <Route path="/expenses/:expenseId" element={<ExpensePage />} />
@@ -222,6 +228,12 @@ function AppShell() {
           {[
             { label: 'Overview', to: '/overview', Icon: Home, ownerOnly: true },
             { label: 'POS', to: '/pos', Icon: ShoppingCart, ownerOnly: false },
+            {
+              label: 'Kitchen',
+              to: '/kitchen',
+              Icon: UtensilsCrossed,
+              ownerOnly: false,
+            },
             {
               label: 'Orders',
               to: '/orders',
@@ -284,7 +296,12 @@ function AppShell() {
             },
             { label: 'Workspace', to: '/', Icon: Home, ownerOnly: false },
           ]
-            .filter((item) => !item.ownerOnly || access.role === 'owner')
+            .filter((item) =>
+              access.role === 'kitchen'
+                ? item.to === '/kitchen'
+                : (!item.ownerOnly || access.role === 'owner') &&
+                  (item.to !== '/kitchen' || access.role === 'owner'),
+            )
             .map(({ label, to, Icon }) => (
               <NavLink
                 key={to}

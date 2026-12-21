@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { cashierSchema } from '../schemas';
+import { staffSchema } from '../schemas';
 import type { z } from 'zod';
 
 export async function readTeam(storeId: string, signal: AbortSignal) {
@@ -15,18 +15,21 @@ export async function readTeam(storeId: string, signal: AbortSignal) {
     );
   return data;
 }
-export async function configureCashier({
+export async function configureStaff({
   storeId,
   ...input
-}: z.infer<typeof cashierSchema> & { storeId: string }) {
-  const parsed = cashierSchema.parse(input);
-  const { error } = await supabase.rpc('configure_cashier', {
-    p_store_id: storeId,
-    p_user_id: parsed.userId,
-    p_display_name: parsed.displayName,
-    p_active: parsed.active,
-    p_reason: parsed.reason,
-  });
+}: z.infer<typeof staffSchema> & { storeId: string }) {
+  const parsed = staffSchema.parse(input);
+  const { error } = await supabase.rpc(
+    input.role === 'kitchen' ? 'configure_kitchen' : 'configure_cashier',
+    {
+      p_store_id: storeId,
+      p_user_id: parsed.userId,
+      p_display_name: parsed.displayName,
+      p_active: parsed.active,
+      p_reason: parsed.reason,
+    },
+  );
   if (error) {
     const messages: Record<string, string> = {
       OWNER_REQUIRED: 'Owner access is required.',

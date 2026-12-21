@@ -1,5 +1,17 @@
 # Operations
 
+## Kitchen tablet
+
+Create and confirm a separate kitchen user in Supabase Auth. As owner, open Settings > Team access, select Kitchen as Staff role, enter that user's UUID and an audit reason, and save staff access. Sign into that account on the kitchen tablet; navigation is restricted to `/kitchen`. Never share the owner's credentials with kitchen staff.
+
+The read-only board shows committed orders for the selected Asia/Manila business date, newest first, 20 per page. It contains preparation details and refund badges, not financial amounts. There are no preparation-state controls in this release. A refund badge instructs staff to check with the cashier; it does not automatically cancel food preparation.
+
+`Live` means the Realtime channel is subscribed. `Updates interrupted` means displayed records may be stale. Keep the app visible and online; after tablet wake/unlock the board refetches, as it does after reconnecting and every 30 seconds while visible/online. Manual Refresh is available. New orders do not move a user away from a selected historical date/page. Use View today when the Manila date changes. Internet is required; no offline sale or local-server functionality is supplied.
+
+Migration `20261221035408_kitchen_access_and_realtime_orders` adds a restricted role, safe kitchen projection, transactional tickets and publication membership. Apply first to local/staging and run the recorded release gates. For production, inspect the exact linked project and `supabase db push --linked --dry-run` before an authorized apply. The prior hosted-helper migration is already applied to krunchDB; do not rewrite its history. Never run local fixtures, E2E or resets on hosted production.
+
+If the board is not updating, confirm the kitchen account's active membership, working HTTPS/WebSocket access and Realtime service, and check `pg_publication_tables` for `supabase_realtime/public/kitchen_tickets`. Keep RLS enabled; do not grant kitchen access to orders/payments or disable RLS to troubleshoot. Check browser subscription errors and Supabase Realtime logs. Notifications are hints; refresh the safe projection to recover missed events. The kitchen ticket trigger must remain in the checkout transaction.
+
 All business modules use local Supabase persistence. Final release verification is tracked in IMPLEMENTATION_PROGRESS.md. No production deployment, SMTP delivery, physical printer or production backup configuration is claimed.
 
 ## Local stack

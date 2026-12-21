@@ -33,13 +33,15 @@ export async function readAccess(
     .eq('user_id', userId)
     .eq('active', true);
   const { data, error } = await (signal ? query.abortSignal(signal) : query);
+  if (error?.code === '42501') return null;
   if (error)
     throw new Error(
       'Could not verify store access. Check your connection and retry.',
     );
   if (data.length !== 1) return null;
   const row = data[0];
-  if (row.role !== 'owner' && row.role !== 'cashier') return null;
+  if (row.role !== 'owner' && row.role !== 'cashier' && row.role !== 'kitchen')
+    return null;
   return {
     storeId: row.store_id,
     userId: row.user_id,

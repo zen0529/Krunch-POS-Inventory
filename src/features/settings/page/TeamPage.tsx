@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import type { StoreAccess } from '@/features/auth';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { cashierSchema } from '../schemas';
+import { staffSchema } from '../schemas';
 import { useTeam } from '../hooks/use-team';
 
 export function TeamPage() {
@@ -24,15 +24,22 @@ export function TeamPage() {
 function OwnerTeamPage({ access }: { access: StoreAccess }) {
   const { query, mutation } = useTeam(access);
   const form = useForm({
-    resolver: zodResolver(cashierSchema),
-    defaultValues: { userId: '', displayName: '', active: true, reason: '' },
+    resolver: zodResolver(staffSchema),
+    defaultValues: {
+      userId: '',
+      displayName: '',
+      active: true,
+      reason: '',
+      role: 'cashier' as const,
+    },
   });
   return (
     <main className="space-y-6 p-5 sm:p-8">
       <header>
         <h1 className="text-3xl font-bold">Team access</h1>
         <p className="mt-2 text-muted-foreground">
-          Configure cashier access for confirmed Supabase Auth accounts.
+          Configure cashier and kitchen access for confirmed Supabase Auth
+          accounts.
         </p>
       </header>
       <section className="max-w-3xl space-y-4 rounded-lg border border-border bg-surface p-6">
@@ -50,7 +57,7 @@ function OwnerTeamPage({ access }: { access: StoreAccess }) {
                 {member.role} · {member.active ? 'Active' : 'Inactive'}
               </p>
             </div>
-            {member.role === 'cashier' && (
+            {member.role !== 'owner' && (
               <Button
                 variant="outline"
                 onClick={() =>
@@ -59,6 +66,7 @@ function OwnerTeamPage({ access }: { access: StoreAccess }) {
                     displayName: member.profiles.display_name,
                     active: !member.active,
                     reason: '',
+                    role: member.role === 'kitchen' ? 'kitchen' : 'cashier',
                   })
                 }
               >
@@ -77,10 +85,10 @@ function OwnerTeamPage({ access }: { access: StoreAccess }) {
         </Button>
       </section>
       <section className="max-w-3xl space-y-4 rounded-lg border border-border bg-surface p-6">
-        <h2 className="text-lg font-semibold">Configure cashier</h2>
+        <h2 className="text-lg font-semibold">Configure staff</h2>
         <p className="text-sm text-muted-foreground">
           First create and confirm the account in Supabase Auth administration.
-          To reset credentials, the cashier can use Forgot password.
+          To reset credentials, staff can use Forgot password.
         </p>
         <form
           className="space-y-4"
@@ -89,13 +97,23 @@ function OwnerTeamPage({ access }: { access: StoreAccess }) {
               { ...input, storeId: access.storeId },
               {
                 onSuccess: () => {
-                  toast.success('Cashier access saved.');
+                  toast.success('Team access saved.');
                   form.reset();
                 },
               },
             ),
           )}
         >
+          <label className="block">
+            Staff role
+            <select
+              className="block min-h-11 w-full rounded-md border border-border bg-surface p-2"
+              {...form.register('role')}
+            >
+              <option value="cashier">Cashier</option>
+              <option value="kitchen">Kitchen</option>
+            </select>
+          </label>
           <div className="space-y-2">
             <label htmlFor="user-id">Auth user ID</label>
             <Input id="user-id" {...form.register('userId')} />
@@ -131,7 +149,7 @@ function OwnerTeamPage({ access }: { access: StoreAccess }) {
             </p>
           )}
           <Button disabled={mutation.isPending}>
-            {mutation.isPending ? 'Saving…' : 'Save cashier access'}
+            {mutation.isPending ? 'Saving…' : 'Save staff access'}
           </Button>
         </form>
       </section>

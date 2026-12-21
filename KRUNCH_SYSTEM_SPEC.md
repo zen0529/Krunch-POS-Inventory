@@ -2,6 +2,14 @@
 
 **Document purpose:** Build a complete, working, production-oriented point-of-sale and inventory system for Krunch, a Korean boneless fried chicken business in the Philippines.
 
+## Approved extension: real-time kitchen board (2026-12-21)
+
+The owner approved an internet-dependent, read-only `/kitchen` board for a second tablet. Add a restricted `kitchen` membership, configured by the owner for an existing confirmed Auth account. Kitchen may view only same-store order numbers, Manila timestamps, order type, item/variant/flavor/portion/quantity snapshots, notes and refund badges. Kitchen cannot read financial amounts, costs, payment references or full order/payment tables; it cannot post sales, manage accounts or operate drawers. Owner may view the board; existing cashier own-order visibility remains unchanged.
+
+Each committed paid checkout creates one immutable kitchen notification ticket inside the same transaction. Failed sales and unpaid drafts create no ticket. Use Supabase Realtime INSERT notifications to invalidate safe TanStack Query reads, never to post financial effects. Recover missed orders on subscription confirmation, reconnect, focus/resume and visible online 30-second reconciliation. Show explicit connection/staleness and error states, manual refresh, a Manila date selector and 20-order pagination. Retain historical orders, including pre-feature orders without notification tickets. Target new-order visibility within three seconds on a healthy local test connection; network delivery time is not guaranteed.
+
+This extension does not add offline checkout, local servers, pending-payment lifecycle, Online Payment renaming, kitchen preparation controls, sounds, push notifications or physical printing. Cash/recorded GCash transactions and authoritative inventory/accounting rules remain unchanged. Implementation plan: `docs/superpowers/plans/2026-12-21-realtime-kitchen-orders.md`.
+
 **Audience:** A coding agent or developer responsible for the entire implementation.
 
 **Target:** A single-store, browser-based system that can be operated daily by an owner and cashier, including actual database persistence, accurate inventory deductions, ingredient and recipe costing, sales, expenses, reports, and secure access.

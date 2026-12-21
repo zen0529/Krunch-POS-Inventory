@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StoreAccess } from '@/features/auth';
-import { configureCashier } from '../supabase/team';
+import { configureStaff } from '../supabase/team';
 import { teamKey, teamOptions } from '../tanstack/team';
 
 export function useTeam(access: StoreAccess) {
@@ -8,7 +8,7 @@ export function useTeam(access: StoreAccess) {
   return {
     query: useQuery(teamOptions(access)),
     mutation: useMutation({
-      mutationFn: configureCashier,
+      mutationFn: configureStaff,
       onSuccess: () => client.invalidateQueries({ queryKey: teamKey(access) }),
     }),
   };

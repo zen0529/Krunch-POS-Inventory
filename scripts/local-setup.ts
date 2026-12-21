@@ -30,7 +30,7 @@ const password = 'Krunch-local-test-only-123!';
 const users: Record<string, { id: string; email: string }> = {};
 const { data: existing, error: listError } = await admin.auth.admin.listUsers();
 assert.ifError(listError);
-for (const role of ['owner', 'cashier', 'outsider']) {
+for (const role of ['owner', 'cashier', 'kitchen', 'outsider']) {
   const email = `${role}-m0@example.invalid`;
   const found: User | undefined = existing.users.find(
     (user) => user.email === email,
@@ -91,6 +91,14 @@ const access = await owner.rpc('configure_cashier', {
   p_reason: 'Local M0 fixture setup',
 });
 assert.ifError(access.error);
+const kitchenAccess = await owner.rpc('configure_kitchen', {
+  p_store_id: store.id,
+  p_user_id: users.kitchen.id,
+  p_display_name: 'M0 Test Kitchen',
+  p_active: true,
+  p_reason: 'Local kitchen fixture setup',
+});
+assert.ifError(kitchenAccess.error);
 await owner.auth.signOut();
 writeFileSync(
   '.env.local',
