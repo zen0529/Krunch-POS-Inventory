@@ -105,6 +105,44 @@ try {
     assert.ok(plan, `${name} did not finish its test plan.`);
     assertions += Number(plan[1]);
   }
+  // Hosted-only helper permissions are tested inside a disposable transaction.
+  const helperAccess = sql(
+    source,
+    `begin;
+create function public.rls_auto_enable() returns event_trigger
+language plpgsql security definer set search_path = pg_catalog as $$
+declare command record;
+begin
+  for command in select * from pg_event_trigger_ddl_commands() loop
+    if command.schema_name = 'public' and command.object_type = 'table' then
+      execute format('alter table %s enable row level security', command.object_identity);
+    end if;
+  end loop;
+end;
+$$;
+create event trigger krunch_test_auto_rls on ddl_command_end
+when tag in ('CREATE TABLE') execute function public.rls_auto_enable();
+grant execute on function public.rls_auto_enable() to public, anon, authenticated;
+${readFileSync('supabase/migrations/20261220152101_restrict_platform_rls_helper_execution.sql', 'utf8')}
+create table public.krunch_rls_probe (id integer);
+select json_build_array(
+  has_function_privilege('anon','public.rls_auto_enable()','EXECUTE'),
+  has_function_privilege('authenticated','public.rls_auto_enable()','EXECUTE'),
+  has_function_privilege('postgres','public.rls_auto_enable()','EXECUTE'),
+  (select evtenabled='O' from pg_event_trigger where evtname='krunch_test_auto_rls'),
+  (select relrowsecurity from pg_class where oid='public.krunch_rls_probe'::regclass)
+);
+rollback;`,
+  );
+  const helperResult = helperAccess
+    .split('\n')
+    .find((line) => line.startsWith('['));
+  assert.ok(helperResult, 'Hosted helper permission checks returned a result.');
+  assert.deepEqual(
+    JSON.parse(helperResult),
+    [false, false, true, true, true],
+    'Browser execution is denied while administrative automatic RLS still works.',
+  );
   const users = [
     'f1000000-0000-0000-0000-000000000001',
     'f1000000-0000-0000-0000-000000000002',
@@ -277,7 +315,7 @@ try {
     'Restored balances reconcile with the ledger.',
   );
   console.log(
-    `Isolated replay passed: ${migrations.length} migrations, ${assertions} DB assertions, four cross-store UUID races, backup/restore and ledger reconciliation. Existing local data was preserved.`,
+    `Isolated replay passed: ${migrations.length} migrations, ${assertions} DB assertions, five hosted helper checks, four cross-store UUID races, backup/restore and ledger reconciliation. Existing local data was preserved.`,
   );
 } finally {
   for (const database of owned.reverse())
