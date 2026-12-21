@@ -1,0 +1,44 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+select has_function('public','configure_kitchen',array['uuid','uuid','text','boolean','text'],'Kitchen configuration exists');
+select has_function('public','kitchen_orders',array['uuid','date','integer','integer'],'Safe kitchen projection exists');
+insert into auth.users(id,email,email_confirmed_at) values
+('a1000000-0000-0000-0000-000000000001','k-owner@example.invalid',now()),
+('a1000000-0000-0000-0000-000000000002','k-worker@example.invalid',now()),
+('a1000000-0000-0000-0000-000000000003','k-cashier@example.invalid',now());
+insert into profiles(id,display_name) values('a1000000-0000-0000-0000-000000000001','Owner'),('a1000000-0000-0000-0000-000000000003','Cashier');
+insert into stores(id,name) values('a2000000-0000-0000-0000-000000000001','Kitchen tests'),('a2000000-0000-0000-0000-000000000002','Other kitchen');
+insert into store_memberships(store_id,user_id,role) values('a2000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000001','owner'),('a2000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000003','cashier');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"a1000000-0000-0000-0000-000000000001","role":"authenticated"}',true);
+select lives_ok($$select configure_kitchen('a2000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000002','Kitchen',true,'Configure kitchen fixture')$$,'Owner provisions kitchen');
+select is((select role from store_memberships where user_id='a1000000-0000-0000-0000-000000000002'),'kitchen','Restricted kitchen role assigned');
+select throws_ok($$select configure_kitchen('a2000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000001','Owner',true,'Attempt replacement')$$,'P0001','OWNER_MEMBERSHIP_PROTECTED','Owner protected');
+select throws_ok($$select configure_kitchen('a2000000-0000-0000-0000-000000000002','a1000000-0000-0000-0000-000000000002','Kitchen',true,'Wrong store')$$,'P0001','OWNER_REQUIRED','Cross-store administration denied');
+select is((select count(*) from audit_logs where action='configure_kitchen'),1::bigint,'Provisioning audited');
+select set_config('request.jwt.claims','{"sub":"a1000000-0000-0000-0000-000000000002","role":"authenticated"}',true);
+select is((kitchen_orders('a2000000-0000-0000-0000-000000000001',current_date)->>'total')::integer,0,'Kitchen can read empty board');
+select throws_ok($$select kitchen_orders('a2000000-0000-0000-0000-000000000002',current_date)$$,'42501','KITCHEN_ACCESS_REQUIRED','Cross-store kitchen read denied');
+select throws_ok($$select kitchen_orders('a2000000-0000-0000-0000-000000000001',current_date,-1)$$,'22023','INVALID_KITCHEN_FILTER','Invalid pagination denied');
+select throws_ok($$select post_checkout('a2000000-0000-0000-0000-000000000001',gen_random_uuid(),'{}')$$,'42501','STORE_ACCESS_REQUIRED','Kitchen cannot post checkout');
+select throws_ok($$select open_shift('a2000000-0000-0000-0000-000000000001',gen_random_uuid(),'0')$$,'42501','STORE_ACCESS_REQUIRED','Kitchen cannot open drawer');
+select throws_ok($$select configure_kitchen('a2000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000003','Cashier',true,'Attempt escalation')$$,'P0001','OWNER_REQUIRED','Kitchen cannot manage accounts');
+select is((select count(*) from pos_catalog('a2000000-0000-0000-0000-000000000001')),0::bigint,'Kitchen has no POS projection');
+select is((select count(*) from orders),0::bigint,'Kitchen cannot read full orders');
+select is((select count(*) from payments),0::bigint,'Kitchen cannot read payments');
+select is((select count(*) from order_costs),0::bigint,'Kitchen cannot read costs');
+select is((select count(*) from audit_logs),0::bigint,'Kitchen cannot read audit');
+select set_config('request.jwt.claims','{"sub":"a1000000-0000-0000-0000-000000000003","role":"authenticated"}',true);
+select throws_ok($$select kitchen_orders('a2000000-0000-0000-0000-000000000001',current_date)$$,'42501','KITCHEN_ACCESS_REQUIRED','Cashier cannot read all-store board');
+reset role;
+select ok(not has_table_privilege('authenticated','public.kitchen_tickets','INSERT,UPDATE,DELETE'),'No browser ticket writes');
+select ok(not has_function_privilege('anon','public.kitchen_orders(uuid,date,integer,integer)','EXECUTE'),'No anonymous board');
+select ok(exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='kitchen_tickets'),'Tickets enabled in realtime');
+update store_memberships set active=false where user_id='a1000000-0000-0000-0000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"a1000000-0000-0000-0000-000000000002","role":"authenticated"}',true);
+select throws_ok($$select kitchen_orders('a2000000-0000-0000-0000-000000000001',current_date)$$,'42501','KITCHEN_ACCESS_REQUIRED','Revocation overrides existing token');
+select * from finish();
+rollback;

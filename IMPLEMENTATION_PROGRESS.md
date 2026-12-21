@@ -2,7 +2,7 @@
 
 Updated: 2026-12-20 (Asia/Manila). Authority: `AGENTS.md` and `KRUNCH_SYSTEM_SPEC.md`.
 
-**Status: M0-M5 implemented and verified locally. Deployment configuration and operator runbooks are included. Actual hosted deployment/CI, production SMTP/backups, measured business onboarding and physical printer calibration remain pending external prerequisites.**
+**Status: M0-M5 implemented and verified locally. Hosted Supabase schema and first owner are now deployed and verified on krunchDB (ldckznefmzvcwkfnbkue). The owner reports CI and Resend setup complete; hosted browser workflows, email delivery, production backups and measured business onboarding remain unverified. Physical printer setup is deferred by the owner and is not a current release blocker.**
 
 ## Goal and execution
 
@@ -27,7 +27,7 @@ Implementation calls: React/Vite/npm now use strict TypeScript, pinned approved 
 
 1. npm registry access is restored. Sandbox user-cache access initially failed EPERM; the approved elevated check/install succeeded. `npm ci` now passes, all direct versions are pinned, and npm audit reports zero vulnerabilities.
 2. Docker Desktop previously ran engine 28.5.1. Another project's 54322 conflict was resolved by moving only Krunch to 55320–55329 (edge inspector 8183). The unrelated project was not stopped or modified. The owner restarted Krunch on 2026-12-20; Auth health, fixture setup and real DB/API/browser verification now pass. The earlier managed Docker pipe denial is resolved for ongoing development.
-3. Git/origin are present on final recheck; initial no-Git notes below are historical. Hosted CI for these implementation changes, staging/production deployment, production SMTP and production backups remain unverified. No connected production project was selected or modified.
+3. Git/origin are present on final recheck; initial no-Git notes below are historical. The hosted rollout checkpoint at the end supersedes earlier local-only deployment notes: the explicitly selected krunchDB project now has the schema and authorized owner. Hosted CI and Resend setup are owner-reported; delivery, Vercel browser workflows and production backups remain unverified.
 
 ## Scope map and contracts
 
@@ -278,9 +278,9 @@ Batch fixture §12.2: receive A1000g/₱100 and B500g/₱100; issue A500g/B250g 
 ## Exact next steps for hosted rollout
 
 1. Preserve the healthy local backend and fixture. Run `npm run dev` to open the verified local app; use `npm run local:setup` only to restore guarded disposable credentials. Do not reset or use fixture transactions for the real business.
-2. Publish the feature-grouped local commits to the existing GitHub origin when authorized, then verify hosted CI. Obtain the explicitly authorized Supabase staging/production project and Vercel target. Follow docs/OPERATIONS.md, apply reviewed migrations (head 20261220124500), configure HTTPS/Auth callbacks and actual SMTP, then verify hosted owner/cashier and transaction workflows.
+2. Supabase migrations through 20261220152101 and first-owner setup are deployed to the authorized krunchDB project. Verify the owner's reported hosted CI result and Vercel configuration for that exact project. Follow docs/OPERATIONS.md to verify HTTPS/Auth callbacks, Resend password recovery through actual email receipt/password change, and hosted owner/cashier workflows in an authorized non-production target. The CLI is linked to this hosted project: use explicit --local for local operations and never run resets, seeds or test transactions against production.
 3. Record the selected production backup plan/retention/PITR, protect database and Storage object-byte exports separately and rehearse their restoration in the authorized non-production target. The local synthetic restore has passed; actual production backups and Storage-file restoration have not been configured or verified.
-4. Complete real measured supplier/item/opening valuation/menu/recipe onboarding with the owner, and verify the actual receipt printer/paper/scaling. No payment gateway, official tax-invoice compliance, production URL or hardware certification is claimed.
+4. Complete real measured supplier/item/opening valuation/menu/recipe onboarding with the owner. Physical printer setup and paper/scaling checks are deferred by the owner (2026-12-21); checkout does not require printing. No payment gateway, official tax-invoice compliance or hardware certification is claimed.
 
 ## Definition of Done sign-off (verified local release scope)
 
@@ -344,3 +344,39 @@ Final Git correction: `.git` and origin are present (baseline af6587d); earlier 
 The owner authorized committing all implementation changes grouped by feature. The commit series keeps related source, migrations and tests together: shared foundations; inventory; suppliers/purchasing; menu/recipes/production; register; POS/orders/refunds; expenses; reports/dashboard; business settings/team access; application integration; CI/deployment verification; documentation. Cross-domain migrations remain intact rather than rewriting applied history. Shared generated types are committed with foundations and cross-feature recovery coverage with CI verification.
 
 Sensitive local env/fixture metadata, Docker data, node_modules, logs, screenshots, build output and test artifacts remain ignored. Existing commits/remote are preserved; no push is performed. Final commit history and clean working-tree verification are reported in the handoff, without embedding a self-referential documentation commit hash here.
+
+## Hosted Supabase rollout checkpoint (2026-12-20)
+
+- [x] Inspect the exact owner-selected project ldckznefmzvcwkfnbkue (krunchDB). Initially empty application schema/migration history; preserve its one existing Auth account.
+- [x] Link CLI, preview and apply all 35 existing migrations, then the focused helper-permission migration 20261220152101. Hosted history now contains 36 migrations and 35 application tables.
+- [x] Verify RLS on all 35 tables, no anonymous application RPC access, no browser direct table-write grants, and the three expected Storage buckets including private expense receipts.
+- [x] Restrict direct browser execution of the platform-provided public.rls_auto_enable helper without disabling its ensure_rls event trigger. Regression failed on the missing restriction, then passed; replay checks both browser roles, administrator access, enabled trigger and automatic RLS on new tables. An initial SQL include-path harness failure was corrected before the behavioral regression ran.
+- [x] With explicit owner authorization, run the reviewed guarded bootstrap-owner.sql for aldrenarcenal.aa@gmail.com, display name Krunch Owner. One Krunch store, one active owner membership, nine default expense categories and one bootstrap audit entry verified. Existing Auth account preserved; no sample orders, stock movements or financial records inserted.
+- [x] Verify store visibility, active owner membership and zero initial financial report values under the authenticated role with the actual owner's identity. This is database authorization evidence, not a browser sign-in or email-delivery claim.
+- [x] Relevant verification: local pgTAP 367 assertions / 12 files; isolated replay of 36 migrations plus the same 367 assertions, five hosted-helper checks, four concurrent cross-store UUID races, backup/restore and ledger reconciliation; lint, typecheck, formatting and git diff --check passed. No new dependency or frontend behavior change. Unit, browser and production-build suites were not repeated for this SQL-permission/test-script-only change; their earlier full local results remain recorded above.
+- [ ] Hosted Auth still reports leaked-password protection disabled. Enable when supported by the selected plan: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection.
+- [ ] Security advisor also flags 29 intentionally authenticated SECURITY DEFINER application RPCs. These retain explicit store/role checks and tested transactional boundaries; revoking them would break the intended API. Keep this deliberate exposure under review: https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable.
+- [ ] Verify the deployed Vercel app, Auth Site URL/allowed recovery callback, and Resend receipt-to-password-change workflow. Missing application tables did not establish the cause of the earlier SMTP error.
+- [ ] Confirm production backup plan and Storage-byte restore, and actual measured business onboarding. No hosted transaction tests or production resets were performed.
+
+## Owner scope clarification (2026-12-21)
+
+### Real-time kitchen implementation verified locally
+
+- Approved plan: `docs/superpowers/plans/2026-12-21-realtime-kitchen-orders.md`; branch `feat/realtime-kitchen-orders`. Existing uncommitted hosted-helper migration and replay-script changes are preserved.
+- Task 1: kitchen membership, shared owner-only staff configuration, explicit commerce role checks and kitchen route restriction implemented. New SQL tests failed before implementation, then passed (390 total assertions before additional checkout projection checks).
+- Task 2: transactional immutable kitchen tickets, RLS, Realtime publication and safe date/paginated kitchen projection implemented locally. Fresh replay of 37 migrations / 390 assertions plus existing restore/race checks passed before additional projection tests.
+- Task 3: board/subscription/reconnect/invalidation implemented; subscription regression failed before module creation then passed. UI follows the inspected Orders reference and existing palette/components.
+- Task 4: real local two-device browser test passed, including delivery within 3 seconds, 14-second outage, reconnect catch-up, replay without duplicate stock deduction, portrait/landscape overflow and live membership revocation. Initial Playwright spawn EPERM was resolved using approved execution permission. All 19 browser tests passed in 3.2 minutes.
+- Ruling: combine role and ticket SQL in one additive migration so a deploy cannot expose a kitchen role before its restrictions/projection exist. Preserve configure_cashier via the shared private.configure_staff helper; explicit role selection supports safe owner-managed cashier/kitchen conversion.
+- Fresh final gates: lint/typecheck/format passed; 71 unit tests / 29 files passed; 396 pgTAP assertions / 13 files passed; 37-migration isolated replay with all 396 assertions, helper checks, four UUID races and backup/restore passed; all M1-M4 API suites passed; production build passed; local SQL lint and security advisors report no issues. Manifest/lockfile unchanged; no dependency added.
+- Independent read-only review completed. Its important asynchronous channel-reuse finding was reproduced with the real installed SDK, then fixed using unique subscription topics; the test passed. Transient access-refresh failure was reproduced in an access-guard unit test, then fixed to retain the last verified board with a stale warning while confirmed revocation still clears it. The minor false-new-order indicator was fixed by distinguishing subscription catch-up from actual INSERT arrivals, with a failing-then-passing regression. The final full unit/browser suites passed after these fixes.
+- Visual review: `logs/kitchen-tablet.png` captured and inspected at 768x1024; same-store safe fields, refund badges, wrapping, date/page controls and restricted navigation visible. Screenshot artifacts remain ignored. WebKit is not installed; actual iPad Safari lock/resume and physical-device testing remain unverified.
+- Hosted dry run passed against the selected krunchDB project and lists only `20261221035408_kitchen_access_and_realtime_orders.sql`. No hosted apply, Vercel push/deploy or production kitchen account was performed. Next: authorize/apply that exact migration, deploy this branch, provision a confirmed kitchen Auth account via Team access, then verify a legitimate hosted order and iPad Safari connection recovery. No production test sale should be invented.
+- The feature stays internet-dependent and read-only. Payment lifecycle changes, offline operation, preparation-state buttons, alerts/audio and printer setup remain outside this approved change.
+
+- The owner chose internet-dependent operation, then approved implementation of `docs/superpowers/plans/2026-12-21-realtime-kitchen-orders.md`. The restricted kitchen role and read-only live board are now implemented and verified locally. Offline/PWA/local-server proposals, preparation-state controls and payment-lifecycle changes remain separate scope.
+
+- Physical printer setup/calibration is deferred, not a current release blocker. Preserve the optional browser receipt print action; checkout already works without a printer, as required by the specification. Earlier hardware-pending notes are historical and superseded by this decision.
+- Tablet support: responsive menu cards, horizontally scrollable categories, 44px shared buttons/inputs and a 48px checkout action. The cart stacks below the menu below the xl breakpoint (1280px with the current default theme); simultaneous menu/cart columns begin at that breakpoint.
+- Existing browser evidence uses Chromium, including a 768x1024 settings check and a mobile order/receipt check. A dedicated iPad Safari/touch POS checkout run has not been performed; do not claim physical-device certification.

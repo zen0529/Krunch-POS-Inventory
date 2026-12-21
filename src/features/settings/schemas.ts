@@ -5,6 +5,9 @@ export const cashierSchema = z.object({
   active: z.boolean(),
   reason: z.string().trim().min(1, 'A reason is required.').max(1000),
 });
+export const staffSchema = cashierSchema.extend({
+  role: z.enum(['cashier', 'kitchen']),
+});
 export const businessSchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z

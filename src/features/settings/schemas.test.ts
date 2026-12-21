@@ -1,5 +1,19 @@
 import { expect, it } from 'vitest';
-import { businessSchema, receiptProfileSchema } from './schemas';
+import { businessSchema, receiptProfileSchema, staffSchema } from './schemas';
+it('limits staff configuration to cashier/kitchen and requires an audit reason', () => {
+  const staff = {
+    userId: 'a1000000-0000-4000-8000-000000000001',
+    displayName: 'Kitchen',
+    active: true,
+    reason: 'New kitchen account',
+    role: 'kitchen',
+  };
+  expect(staffSchema.safeParse(staff).success).toBe(true);
+  expect(staffSchema.safeParse({ ...staff, role: 'owner' }).success).toBe(
+    false,
+  );
+  expect(staffSchema.safeParse({ ...staff, reason: ' ' }).success).toBe(false);
+});
 const profile = {
   name: 'Krunch',
   email: 'store@example.invalid',

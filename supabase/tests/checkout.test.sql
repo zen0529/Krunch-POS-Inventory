@@ -118,5 +118,11 @@ select is((select min(category_name_snapshot) from order_items),'Meals','later c
 select ok(not exists(select 1 from orders where receipt_profile->>'name' is distinct from (select name from stores)),'checkout captures the actual store profile');
 select save_business_settings('82000000-0000-0000-0000-000000000001',gen_random_uuid(),1,'{"name":"Changed business profile","email":"","phone":"","address":"New address","receiptHeader":"New header","receiptFooter":"New footer","logoPath":"","defaultPaymentMethod":"Cash"}');
 select ok(not exists(select 1 from orders where receipt_profile->>'name'='Changed business profile' or receipt_profile->>'header'='New header'),'later business edits preserve immutable receipt branding');
+select is((select count(*) from kitchen_tickets),(select count(*) from orders),'Each committed checkout has one ticket; failed/replayed checkouts add none');
+select ok(not exists(select 1 from kitchen_tickets t left join orders o on o.id=t.order_id where o.id is null),'No ticket survives a rolled-back order');
+select is((kitchen_orders('82000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Manila')::date)->>'total')::bigint,(select count(*) from orders),'Kitchen projection contains committed sales');
+select ok(not exists(select 1 from jsonb_array_elements(kitchen_orders('82000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Manila')::date)->'rows') x where jsonb_array_length(x->'items')=0),'Tickets fetch all committed item snapshots');
+select ok(not exists(select 1 from jsonb_array_elements(kitchen_orders('82000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Manila')::date)->'rows') x cross join lateral jsonb_object_keys(x) k where k not in ('id','order_no','paid_at','order_type','notes','financial_status','items')),'Kitchen order fields exclude financial/account data');
+select ok(not exists(select 1 from jsonb_array_elements(kitchen_orders('82000000-0000-0000-0000-000000000001',(now() at time zone 'Asia/Manila')::date)->'rows') x cross join lateral jsonb_array_elements(x->'items') i cross join lateral jsonb_object_keys(i) k where k not in ('id','product_name','variant_name','flavor','portion_size','quantity')),'Kitchen item fields exclude prices/recipe/costs');
 select * from finish();
 rollback;

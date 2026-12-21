@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useSession } from '../hooks/session-context';
 import { useSignOut } from '../hooks/use-auth-actions';
@@ -25,6 +25,7 @@ export function AccessGuard() {
 }
 
 function StoreGuard({ userId }: { userId: string }) {
+  const location = useLocation();
   const query = useQuery(accessOptions(userId));
   const client = useQueryClient();
   const logout = useSignOut();
@@ -46,7 +47,7 @@ function StoreGuard({ userId }: { userId: string }) {
         Checking store access…
       </p>
     );
-  if (query.isError || !query.data)
+  if (!query.data)
     return (
       <main className="mx-auto max-w-lg space-y-4 p-6">
         <h1 className="text-2xl font-semibold">Store access unavailable</h1>
@@ -70,8 +71,16 @@ function StoreGuard({ userId }: { userId: string }) {
         {logout.error && <p role="alert">{logout.error.message}</p>}
       </main>
     );
+  if (query.data.role === 'kitchen' && location.pathname !== '/kitchen')
+    return <Navigate to="/kitchen" replace />;
   return (
     <>
+      {query.isError && (
+        <p role="alert" className="border-b border-border bg-surface p-3">
+          Could not refresh access. Displayed data may be out of date; server
+          operations still require authorization.
+        </p>
+      )}
       <span className="sr-only" role="status">
         {query.isFetching ? 'Refreshing access' : ''}
       </span>
